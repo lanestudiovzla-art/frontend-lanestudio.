@@ -2,10 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>LAN Estudio - Sistema de Gestión</title>
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" href="#b88a73">
+<meta name="theme-color" content="#b88a73">
 <link rel="apple-touch-icon" href="/icon-512.png">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -17,8 +17,9 @@
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
   * { font-family: 'Inter', sans-serif; }
-  body { background:#faf8f6; color:#2c2c2c; }
+  body { background:#faf8f6; color:#2c2c2c; -webkit-text-size-adjust:100%; }
   .scrollbar-none::-webkit-scrollbar { display:none; }
+  .scrollbar-none { scrollbar-width:none; -ms-overflow-style:none; }
   @keyframes fadeIn { from { opacity:0; transform:translateY(-6px);} to { opacity:1; transform:translateY(0);} }
   .animate-fadeIn { animation: fadeIn .3s ease-out; }
   .kanban-card { cursor:grab; }
@@ -33,15 +34,41 @@
   .grafico-container { position: relative; height: 260px; width: 100%; }
   .item-orden-row { transition: background-color 0.2s; }
   .item-orden-row:hover { background-color: #faf8f6; }
+
+  /* ===== Responsive helpers ===== */
+  @media (max-width: 380px) {
+    .grafico-container { height: 200px; }
+  }
+  /* Evita zoom en inputs en iOS (fuente >= 16px) */
+  @media (max-width: 640px) {
+    input, select, textarea { font-size: 16px !important; }
+    button { touch-action: manipulation; }
+  }
+  /* Nav horizontal con scroll suave */
+  .nav-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap !important;
+  }
+  .nav-scroll::-webkit-scrollbar { display: none; }
+  /* Tablas: scroll suave táctil */
+  .tabla-scroll { -webkit-overflow-scrolling: touch; }
+  /* Modales full-height en pantallas chicas */
+  @media (max-width: 640px) {
+    .modal-box-mobile { max-height: 95vh !important; }
+  }
 </style>
 </head>
 <body class="min-h-screen flex flex-col max-w-full overflow-x-hidden">
 
 <!-- LOGIN -->
 <div id="login-screen" class="fixed inset-0 z-[100] bg-gradient-to-br from-[#2c2c2c] via-[#3a3a3a] to-[#2c2c2c] flex items-center justify-center p-4">
-  <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-7 space-y-5 animate-fadeIn">
+  <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-7 space-y-5 animate-fadeIn">
     <div class="text-center space-y-3">
-      <img src="/icon-512.png" alt="LAN Estudio" class="mx-auto w-28 h-28 object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+      <img src="/icon-512.png" alt="LAN Estudio" class="mx-auto w-24 h-24 sm:w-28 sm:h-28 object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
       <div class="mx-auto w-16 h-16 rounded-2xl bg-[#b88a73] items-center justify-center text-white text-2xl shadow-lg hidden" style="display:none;">
         <i class="fa-solid fa-layer-group"></i>
       </div>
@@ -82,7 +109,7 @@
 <header class="bg-[#2c2c2c] border-b border-[#e8dbd3] px-3 sm:px-6 py-2 flex flex-wrap justify-between items-center shadow-sm text-white gap-2">
   <div class="flex items-center space-x-2.5">
     <div id="logo-container" class="bg-[#b88a73] p-2 rounded-xl text-white font-bold text-lg flex items-center justify-center shadow-sm overflow-hidden w-9 h-9 shrink-0"><i class="fa-solid fa-layer-group"></i></div>
-    <div><h1 class="text-sm sm:text-base font-bold leading-tight">LAN Estudio</h1><p class="text-[10px] text-gray-300">Agencia de Publicidad y Comunicación</p></div>
+    <div><h1 class="text-sm sm:text-base font-bold leading-tight">LAN Estudio</h1><p class="text-[10px] text-gray-300 hidden sm:block">Agencia de Publicidad y Comunicación</p></div>
   </div>
   <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
     <div class="flex items-center space-x-2 bg-[#383838] px-2.5 py-1 rounded-xl border border-[#4d4d4d]">
@@ -104,20 +131,20 @@
 </header>
 
 <!-- NAV -->
-<nav class="bg-white border-b border-[#e8dbd3] px-3 sm:px-6 py-2 flex flex-wrap items-center gap-1.5 shadow-xs sticky top-0 z-40">
-  <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-3 py-1.5 rounded-xl font-medium text-xs text-gray-600 hover:bg-[#faf8f6] transition whitespace-nowrap"><i class="fa-solid fa-chart-pie mr-1.5"></i>Dashboard</button>
-  <button onclick="switchTab('cotizador')" id="tab-cotizador" class="tab-btn px-3 py-1.5 rounded-xl font-medium text-xs text-gray-600 hover:bg-[#faf8f6] transition whitespace-nowrap"><i class="fa-solid fa-file-invoice-dollar mr-1.5"></i>Cotizador</button>
-  <button onclick="switchTab('trabajos')" id="tab-trabajos" class="tab-btn px-3 py-1.5 rounded-xl font-medium text-xs text-gray-600 hover:bg-[#faf8f6] transition relative whitespace-nowrap"><i class="fa-solid fa-clipboard-list mr-1.5"></i>Trabajos <span id="badge-trabajos" class="ml-1 bg-[#b88a73] text-white text-[10px] px-1.5 py-0.5 rounded-full hidden">0</span></button>
-  <button onclick="switchTab('caja')" id="tab-caja" class="tab-btn px-3 py-1.5 rounded-xl font-medium text-xs text-gray-600 hover:bg-[#faf8f6] transition whitespace-nowrap"><i class="fa-solid fa-cash-register mr-1.5"></i>Caja</button>
-  <button onclick="switchTab('ventas')" id="tab-ventas" class="tab-btn px-3 py-1.5 rounded-xl font-medium text-xs text-gray-600 hover:bg-[#faf8f6] transition whitespace-nowrap"><i class="fa-solid fa-receipt mr-1.5"></i>Ventas</button>
-  <button onclick="switchTab('admin')" id="tab-admin" class="tab-btn px-3 py-1.5 rounded-xl font-medium text-xs text-gray-600 hover:bg-[#faf8f6] transition whitespace-nowrap tab-solo-admin"><i class="fa-solid fa-gears mr-1.5"></i>Admin</button>
+<nav class="nav-scroll bg-white border-b border-[#e8dbd3] px-2 sm:px-6 py-2 flex items-center gap-1.5 shadow-xs sticky top-0 z-40">
+  <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-3 py-1.5 rounded-xl font-medium text-xs text-gray-600 hover:bg-[#faf8f6] transition whitespace-nowrap shrink-0"><i class="fa-solid fa-chart-pie mr-1.5"></i>Dashboard</button>
+  <button onclick="switchTab('cotizador')" id="tab-cotizador" class="tab-btn px-3 py-1.5 rounded-xl font-medium text-xs text-gray-600 hover:bg-[#faf8f6] transition whitespace-nowrap shrink-0"><i class="fa-solid fa-file-invoice-dollar mr-1.5"></i>Cotizador</button>
+  <button onclick="switchTab('trabajos')" id="tab-trabajos" class="tab-btn px-3 py-1.5 rounded-xl font-medium text-xs text-gray-600 hover:bg-[#faf8f6] transition relative whitespace-nowrap shrink-0"><i class="fa-solid fa-clipboard-list mr-1.5"></i>Trabajos <span id="badge-trabajos" class="ml-1 bg-[#b88a73] text-white text-[10px] px-1.5 py-0.5 rounded-full hidden">0</span></button>
+  <button onclick="switchTab('caja')" id="tab-caja" class="tab-btn px-3 py-1.5 rounded-xl font-medium text-xs text-gray-600 hover:bg-[#faf8f6] transition whitespace-nowrap shrink-0"><i class="fa-solid fa-cash-register mr-1.5"></i>Caja</button>
+  <button onclick="switchTab('ventas')" id="tab-ventas" class="tab-btn px-3 py-1.5 rounded-xl font-medium text-xs text-gray-600 hover:bg-[#faf8f6] transition whitespace-nowrap shrink-0"><i class="fa-solid fa-receipt mr-1.5"></i>Ventas</button>
+  <button onclick="switchTab('admin')" id="tab-admin" class="tab-btn px-3 py-1.5 rounded-xl font-medium text-xs text-gray-600 hover:bg-[#faf8f6] transition whitespace-nowrap tab-solo-admin shrink-0"><i class="fa-solid fa-gears mr-1.5"></i>Admin</button>
 </nav>
 
 <main class="flex-1 max-w-7xl w-full mx-auto p-2 sm:p-4 space-y-3 box-border">
 
 <!-- DASHBOARD -->
 <section id="module-dashboard" class="space-y-3">
-  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5">
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2 sm:gap-2.5">
     <div class="bg-white p-3 rounded-2xl border border-[#e8dbd3] shadow-sm">
       <p class="text-[10px] uppercase tracking-wider text-gray-500 font-semibold">Ventas Totales</p>
       <h3 id="dash-ventas" class="text-sm font-bold text-[#b88a73] mt-1">$0.00 <span class="block text-[10px] font-normal text-gray-500">Bs. 0.00</span></h3>
@@ -127,7 +154,7 @@
     <div class="bg-white p-3 rounded-2xl border border-[#e8dbd3] shadow-sm"><p class="text-[10px] uppercase tracking-wider text-gray-500 font-semibold">Clientes</p><h3 id="dash-clientes" class="text-lg font-bold mt-1">0</h3></div>
     <div class="bg-white p-3 rounded-2xl border border-[#e8dbd3] shadow-sm"><p class="text-[10px] uppercase tracking-wider text-gray-500 font-semibold">Cotizaciones</p><h3 id="dash-standby" class="text-lg font-bold text-amber-600 mt-1">0</h3></div>
     <div class="bg-white p-3 rounded-2xl border border-[#e8dbd3] shadow-sm"><p class="text-[10px] uppercase tracking-wider text-gray-500 font-semibold">Órdenes Activas</p><h3 id="dash-ordenes" class="text-lg font-bold text-sky-600 mt-1">0</h3></div>
-    <div class="bg-white p-3 rounded-2xl border-2 border-rose-300 shadow-sm"><p class="text-[10px] uppercase tracking-wider text-rose-600 font-bold">Por Cobrar</p><h3 id="dash-porcobrar" class="text-lg font-extrabold text-rose-600 mt-1">$0.00</h3><span id="dash-porcobrar-count" class="block text-[10px] text-gray-500">0 órdenes</span></div>
+    <div class="bg-white p-3 rounded-2xl border-2 border-rose-300 shadow-sm col-span-2 sm:col-span-1"><p class="text-[10px] uppercase tracking-wider text-rose-600 font-bold">Por Cobrar</p><h3 id="dash-porcobrar" class="text-lg font-extrabold text-rose-600 mt-1">$0.00</h3><span id="dash-porcobrar-count" class="block text-[10px] text-gray-500">0 órdenes</span></div>
   </div>
 
   <div id="graficos-admin" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -143,7 +170,7 @@
 
   <div class="bg-white p-3.5 rounded-2xl border border-[#e8dbd3] shadow-sm">
     <h3 class="text-sm font-bold mb-2"><i class="fa-solid fa-clock-rotate-left mr-2 text-[#b88a73]"></i>Últimas 10 ventas</h3>
-    <div class="overflow-x-auto max-h-[340px] overflow-y-auto">
+    <div class="overflow-x-auto max-h-[340px] overflow-y-auto tabla-scroll -mx-2 sm:mx-0 px-2 sm:px-0">
       <table class="w-full text-left text-xs min-w-[500px]">
         <thead class="bg-[#faf8f6] text-[10px] uppercase text-gray-500 border-b border-[#e8dbd3] sticky top-0"><tr><th class="p-2">Fecha</th><th class="p-2">Cliente</th><th class="p-2">Concepto</th><th class="p-2 text-right">Total</th><th class="p-2">Pago</th></tr></thead>
         <tbody id="tabla-dash-ventas"><tr><td colspan="5" class="p-4 text-center text-gray-400">Cargando...</td></tr></tbody>
@@ -157,7 +184,7 @@
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
     <div class="lg:col-span-7 space-y-3">
       <div class="bg-white p-3 rounded-2xl border border-[#e8dbd3] shadow-sm">
-        <div class="flex justify-between items-center mb-2">
+        <div class="flex justify-between items-center mb-2 flex-wrap gap-2">
           <h3 class="text-xs font-bold uppercase tracking-wider text-gray-700"><i class="fa-solid fa-wand-magic-sparkles text-[#b88a73] mr-1"></i>¿Qué vas a cotizar?</h3>
           <button onclick="cerrarCalculadora()" id="btn-cerrar-calc" class="hidden text-gray-400 hover:text-gray-600 text-xs"><i class="fa-solid fa-xmark"></i> Cerrar calculadora</button>
         </div>
@@ -188,7 +215,7 @@
         <div id="lista-items-presupuesto" class="space-y-2 max-h-[420px] overflow-y-auto"></div>
       </div>
     </div>
-    <div class="lg:col-span-5 bg-[#faf8f6] p-3.5 rounded-xl border border-[#e8dbd3] flex flex-col justify-between space-y-3 sticky top-2">
+    <div class="lg:col-span-5 bg-[#faf8f6] p-3.5 rounded-xl border border-[#e8dbd3] flex flex-col justify-between space-y-3 lg:sticky lg:top-2">
       <div class="space-y-2.5">
         <h3 class="text-xs font-bold text-gray-700 uppercase tracking-wider border-b border-[#e8dbd3] pb-1.5">Resumen</h3>
         <div class="grid grid-cols-1 gap-2 bg-white p-3 rounded-xl border border-[#e8dbd3]">
@@ -221,11 +248,11 @@
               <p id="container-tasa-doc" class="text-[9px] text-gray-500">BCV: <span id="presupuesto-tasa-doc" class="font-semibold">0.00</span></p>
             </div>
           </div>
-          <div class="text-[10px] flex justify-between mb-2">
+          <div class="text-[10px] flex justify-between mb-2 flex-wrap gap-1">
             <span><b>Cliente:</b> <span id="doc-cliente-nombre">Cliente General</span></span>
             <span><b>Validez:</b> <span id="doc-validez-txt">7 días</span></span>
           </div>
-          <div id="doc-preview-items" class="border-t border-dashed border-[#e8dbd3] pt-2 mt-2">
+          <div id="doc-preview-items" class="border-t border-dashed border-[#e8dbd3] pt-2 mt-2 overflow-x-auto">
             <table class="w-full text-[9px]">
               <thead>
                 <tr class="text-gray-400 border-b border-[#e8dbd3]">
@@ -264,7 +291,7 @@
 
 <!-- TRABAJOS -->
 <section id="module-trabajos" class="hidden space-y-3">
-  <div class="bg-white p-3.5 rounded-2xl border border-[#e8dbd3] shadow-sm space-y-3">
+  <div class="bg-white p-3 sm:p-3.5 rounded-2xl border border-[#e8dbd3] shadow-sm space-y-3">
     <div class="flex flex-wrap justify-between items-center border-b border-[#e8dbd3] pb-2 gap-2">
       <div><h2 class="text-sm font-bold flex items-center"><i class="fa-solid fa-clipboard-list text-[#b88a73] mr-2"></i>Trabajos y Cotizaciones</h2><p class="text-[10px] text-gray-500">Cotizaciones, órdenes y estado de pago en un solo lugar.</p></div>
       <div class="flex flex-wrap items-center gap-2">
@@ -283,16 +310,16 @@
         <button onclick="abrirModalNuevaOrden()" class="bg-[#b88a73] hover:bg-[#a67963] text-white px-3 py-1 rounded-lg text-xs font-bold transition flex items-center space-x-1"><i class="fa-solid fa-plus"></i><span>Nueva Orden</span></button>
       </div>
     </div>
-    <div id="vista-kanban-trabajos" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
-      <div class="bg-amber-50/40 rounded-xl border border-amber-200 p-2 min-h-[300px]"><div class="flex justify-between items-center mb-2 pb-1.5 border-b border-amber-200"><span class="text-[11px] font-bold uppercase text-amber-700"><i class="fa-solid fa-file-invoice mr-1"></i>Cotización</span><span id="kc-Cotización" class="bg-white text-amber-700 text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span></div><div id="kl-Cotización" class="space-y-2 kanban-dropzone" data-estado="Cotización"></div></div>
-      <div class="bg-[#faf8f6] rounded-xl border border-[#e8dbd3] p-2 min-h-[300px]"><div class="flex justify-between items-center mb-2 pb-1.5 border-b border-[#e8dbd3]"><span class="text-[11px] font-bold uppercase text-gray-600"><i class="fa-solid fa-hourglass-start mr-1 text-amber-500"></i>Pendiente</span><span id="kc-Pendiente" class="bg-white text-gray-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span></div><div id="kl-Pendiente" class="space-y-2 kanban-dropzone" data-estado="Pendiente"></div></div>
-      <div class="bg-[#faf8f6] rounded-xl border border-[#e8dbd3] p-2 min-h-[300px]"><div class="flex justify-between items-center mb-2 pb-1.5 border-b border-[#e8dbd3]"><span class="text-[11px] font-bold uppercase text-gray-600"><i class="fa-solid fa-pen-ruler mr-1 text-blue-500"></i>En Diseño</span><span id="kc-En Diseño" class="bg-white text-gray-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span></div><div id="kl-En Diseño" class="space-y-2 kanban-dropzone" data-estado="En Diseño"></div></div>
-      <div class="bg-[#faf8f6] rounded-xl border border-[#e8dbd3] p-2 min-h-[300px]"><div class="flex justify-between items-center mb-2 pb-1.5 border-b border-[#e8dbd3]"><span class="text-[11px] font-bold uppercase text-gray-600"><i class="fa-solid fa-print mr-1 text-purple-500"></i>En Impresión</span><span id="kc-En Impresión" class="bg-white text-gray-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span></div><div id="kl-En Impresión" class="space-y-2 kanban-dropzone" data-estado="En Impresión"></div></div>
-      <div class="bg-[#faf8f6] rounded-xl border border-[#e8dbd3] p-2 min-h-[300px]"><div class="flex justify-between items-center mb-2 pb-1.5 border-b border-[#e8dbd3]"><span class="text-[11px] font-bold uppercase text-gray-600"><i class="fa-solid fa-circle-check mr-1 text-emerald-500"></i>Listo</span><span id="kc-Listo" class="bg-white text-gray-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span></div><div id="kl-Listo" class="space-y-2 kanban-dropzone" data-estado="Listo"></div></div>
-      <div class="bg-[#faf8f6] rounded-xl border border-[#e8dbd3] p-2 min-h-[300px]"><div class="flex justify-between items-center mb-2 pb-1.5 border-b border-[#e8dbd3]"><span class="text-[11px] font-bold uppercase text-gray-600"><i class="fa-solid fa-hand-holding-heart mr-1 text-[#b88a73]"></i>Entregado</span><span id="kc-Entregado" class="bg-white text-gray-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span></div><div id="kl-Entregado" class="space-y-2 kanban-dropzone" data-estado="Entregado"></div></div>
+    <div id="vista-kanban-trabajos" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 overflow-x-auto">
+      <div class="bg-amber-50/40 rounded-xl border border-amber-200 p-2 min-h-[300px] min-w-[140px]"><div class="flex justify-between items-center mb-2 pb-1.5 border-b border-amber-200"><span class="text-[11px] font-bold uppercase text-amber-700"><i class="fa-solid fa-file-invoice mr-1"></i>Cotización</span><span id="kc-Cotización" class="bg-white text-amber-700 text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span></div><div id="kl-Cotización" class="space-y-2 kanban-dropzone" data-estado="Cotización"></div></div>
+      <div class="bg-[#faf8f6] rounded-xl border border-[#e8dbd3] p-2 min-h-[300px] min-w-[140px]"><div class="flex justify-between items-center mb-2 pb-1.5 border-b border-[#e8dbd3]"><span class="text-[11px] font-bold uppercase text-gray-600"><i class="fa-solid fa-hourglass-start mr-1 text-amber-500"></i>Pendiente</span><span id="kc-Pendiente" class="bg-white text-gray-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span></div><div id="kl-Pendiente" class="space-y-2 kanban-dropzone" data-estado="Pendiente"></div></div>
+      <div class="bg-[#faf8f6] rounded-xl border border-[#e8dbd3] p-2 min-h-[300px] min-w-[140px]"><div class="flex justify-between items-center mb-2 pb-1.5 border-b border-[#e8dbd3]"><span class="text-[11px] font-bold uppercase text-gray-600"><i class="fa-solid fa-pen-ruler mr-1 text-blue-500"></i>En Diseño</span><span id="kc-En Diseño" class="bg-white text-gray-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span></div><div id="kl-En Diseño" class="space-y-2 kanban-dropzone" data-estado="En Diseño"></div></div>
+      <div class="bg-[#faf8f6] rounded-xl border border-[#e8dbd3] p-2 min-h-[300px] min-w-[140px]"><div class="flex justify-between items-center mb-2 pb-1.5 border-b border-[#e8dbd3]"><span class="text-[11px] font-bold uppercase text-gray-600"><i class="fa-solid fa-print mr-1 text-purple-500"></i>En Impresión</span><span id="kc-En Impresión" class="bg-white text-gray-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span></div><div id="kl-En Impresión" class="space-y-2 kanban-dropzone" data-estado="En Impresión"></div></div>
+      <div class="bg-[#faf8f6] rounded-xl border border-[#e8dbd3] p-2 min-h-[300px] min-w-[140px]"><div class="flex justify-between items-center mb-2 pb-1.5 border-b border-[#e8dbd3]"><span class="text-[11px] font-bold uppercase text-gray-600"><i class="fa-solid fa-circle-check mr-1 text-emerald-500"></i>Listo</span><span id="kc-Listo" class="bg-white text-gray-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span></div><div id="kl-Listo" class="space-y-2 kanban-dropzone" data-estado="Listo"></div></div>
+      <div class="bg-[#faf8f6] rounded-xl border border-[#e8dbd3] p-2 min-h-[300px] min-w-[140px]"><div class="flex justify-between items-center mb-2 pb-1.5 border-b border-[#e8dbd3]"><span class="text-[11px] font-bold uppercase text-gray-600"><i class="fa-solid fa-hand-holding-heart mr-1 text-[#b88a73]"></i>Entregado</span><span id="kc-Entregado" class="bg-white text-gray-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span></div><div id="kl-Entregado" class="space-y-2 kanban-dropzone" data-estado="Entregado"></div></div>
     </div>
-    <div id="vista-tabla-trabajos" class="hidden overflow-x-auto max-h-[500px] overflow-y-auto">
-      <table class="w-full text-left text-xs min-w-[800px]">
+    <div id="vista-tabla-trabajos" class="hidden overflow-x-auto max-h-[500px] overflow-y-auto tabla-scroll -mx-2 sm:mx-0 px-2 sm:px-0">
+      <table class="w-full text-left text-xs min-w-[700px]">
         <thead class="bg-[#faf8f6] text-[10px] uppercase text-gray-500 border-b border-[#e8dbd3] sticky top-0"><tr><th class="p-2">N°</th><th class="p-2">Cliente</th><th class="p-2">Concepto</th><th class="p-2">Estado</th><th class="p-2">Pago</th><th class="p-2">Entrega</th><th class="p-2 text-center">Acciones</th></tr></thead>
         <tbody id="tabla-trabajos"><tr><td colspan="7" class="p-4 text-center text-gray-400">Cargando...</td></tr></tbody>
       </table>
@@ -312,7 +339,7 @@
     <div id="caja-orden-vinculada-info" class="hidden mt-2 text-[11px] bg-sky-50 border border-sky-200 text-sky-800 rounded-lg px-2.5 py-1.5"></div>
   </div>
 
-  <div class="bg-white p-3.5 rounded-2xl border border-[#e8dbd3] shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+  <div class="bg-white p-3 sm:p-3.5 rounded-2xl border border-[#e8dbd3] shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
     <div class="lg:col-span-8 space-y-2.5">
       <div class="flex justify-between items-center border-b border-[#e8dbd3] pb-2">
         <h2 class="text-sm font-bold flex items-center"><i class="fa-solid fa-pen-to-square text-[#b88a73] mr-2"></i>Detalle de la venta</h2>
@@ -341,7 +368,7 @@
             <button onclick="focoBuscarProducto()" class="text-[10px] bg-sky-100 hover:bg-sky-200 text-sky-700 px-2.5 py-1 rounded-lg" title="Buscar producto"><i class="fa-solid fa-magnifying-glass"></i></button>
           </div>
         </div>
-        <div class="overflow-x-auto max-h-[160px] overflow-y-auto">
+        <div class="overflow-x-auto max-h-[160px] overflow-y-auto tabla-scroll">
           <table class="w-full text-left text-xs min-w-[320px]">
             <thead class="bg-white text-gray-500 uppercase border-b border-[#e8dbd3] text-[10px] sticky top-0"><tr><th class="p-1.5 w-[50%]">Descripción</th><th class="p-1.5 w-[15%] text-center">Cant</th><th class="p-1.5 w-[25%] text-right">Precio ($)</th><th class="p-1.5 w-[10%]"></th></tr></thead>
             <tbody id="lista-items-caja"></tbody>
@@ -413,7 +440,7 @@
 
 <!-- VENTAS -->
 <section id="module-ventas" class="hidden space-y-3">
-  <div class="bg-white p-3.5 rounded-2xl border border-[#e8dbd3] shadow-sm space-y-3">
+  <div class="bg-white p-3 sm:p-3.5 rounded-2xl border border-[#e8dbd3] shadow-sm space-y-3">
     <div class="flex flex-wrap justify-between items-center border-b border-[#e8dbd3] pb-2 gap-2">
       <div><h2 class="text-sm font-bold flex items-center"><i class="fa-solid fa-receipt text-[#b88a73] mr-2"></i>Historial de Ventas</h2><p class="text-[10px] text-gray-500">Consulta, edita o elimina ventas.</p></div>
       <div class="flex items-center gap-2 flex-1 sm:flex-initial max-w-md">
@@ -428,8 +455,8 @@
       <div class="bg-[#faf8f6] p-3 rounded-xl border border-[#e8dbd3]"><p class="text-[10px] uppercase text-gray-500 font-semibold">Promedio</p><h3 id="ventas-promedio" class="text-lg font-bold text-[#b88a73] mt-1">$0.00</h3></div>
       <div class="bg-[#faf8f6] p-3 rounded-xl border border-[#e8dbd3]"><p class="text-[10px] uppercase text-gray-500 font-semibold">Este Mes</p><h3 id="ventas-mes-count" class="text-lg font-bold text-sky-600 mt-1">0</h3></div>
     </div>
-    <div class="overflow-x-auto max-h-[550px] overflow-y-auto">
-      <table class="w-full text-left text-xs min-w-[800px]">
+    <div class="overflow-x-auto max-h-[550px] overflow-y-auto tabla-scroll -mx-2 sm:mx-0 px-2 sm:px-0">
+      <table class="w-full text-left text-xs min-w-[700px]">
         <thead class="bg-[#faf8f6] text-[10px] uppercase text-gray-500 border-b border-[#e8dbd3] sticky top-0"><tr><th class="p-2">Fecha</th><th class="p-2">Cliente</th><th class="p-2">Concepto</th><th class="p-2 text-right">Total ($)</th><th class="p-2">Pago</th><th class="p-2">Notas</th><th class="p-2 text-center">Acciones</th></tr></thead>
         <tbody id="tabla-ventas-completo"><tr><td colspan="7" class="p-4 text-center text-gray-400">Cargando...</td></tr></tbody>
       </table>
@@ -449,7 +476,7 @@
     <button onclick="switchAdmin('logo')" id="adm-tab-logo" class="adm-tab px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 hover:bg-[#faf8f6]"><i class="fa-solid fa-image mr-1"></i>Logo</button>
   </div>
 
-  <div id="adm-insumos" class="adm-panel bg-white p-3.5 rounded-2xl border border-[#e8dbd3] shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+  <div id="adm-insumos" class="adm-panel bg-white p-3 sm:p-3.5 rounded-2xl border border-[#e8dbd3] shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
     <div class="lg:col-span-5 space-y-2.5 bg-[#faf8f6] p-3.5 rounded-xl border border-[#e8dbd3]">
       <h2 id="insumo-form-titulo" class="text-sm font-bold"><i class="fa-solid fa-boxes-stacked text-[#b88a73] mr-2"></i>Registrar Insumo</h2>
       <input type="hidden" id="insumo-edit-id">
@@ -469,7 +496,7 @@
     </div>
     <div class="lg:col-span-7 space-y-2.5">
       <h2 class="text-sm font-bold"><i class="fa-solid fa-list text-[#b88a73] mr-2"></i>Inventario</h2>
-      <div class="overflow-x-auto max-h-[380px] overflow-y-auto">
+      <div class="overflow-x-auto max-h-[380px] overflow-y-auto tabla-scroll -mx-2 sm:mx-0 px-2 sm:px-0">
         <table class="w-full text-left text-xs min-w-[450px]">
           <thead class="bg-[#faf8f6] text-[10px] uppercase text-gray-500 border-b border-[#e8dbd3] sticky top-0"><tr><th class="p-2">Nombre</th><th class="p-2">Categoría</th><th class="p-2">Costo</th><th class="p-2">Stock</th><th class="p-2 text-center">Acciones</th></tr></thead>
           <tbody id="tabla-insumos"></tbody>
@@ -478,7 +505,7 @@
     </div>
   </div>
 
-  <div id="adm-servicios" class="adm-panel hidden bg-white p-3.5 rounded-2xl border border-[#e8dbd3] shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+  <div id="adm-servicios" class="adm-panel hidden bg-white p-3 sm:p-3.5 rounded-2xl border border-[#e8dbd3] shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
     <div class="lg:col-span-5 space-y-2.5 bg-[#faf8f6] p-3.5 rounded-xl border border-[#e8dbd3]">
       <h2 id="servicio-form-titulo" class="text-sm font-bold"><i class="fa-solid fa-bullhorn text-[#b88a73] mr-2"></i>Registrar Servicio</h2>
       <input type="hidden" id="servicio-edit-id">
@@ -493,7 +520,7 @@
     </div>
     <div class="lg:col-span-7 space-y-2.5">
       <h2 class="text-sm font-bold"><i class="fa-solid fa-list text-[#b88a73] mr-2"></i>Catálogo de Servicios</h2>
-      <div class="overflow-x-auto max-h-[380px] overflow-y-auto">
+      <div class="overflow-x-auto max-h-[380px] overflow-y-auto tabla-scroll -mx-2 sm:mx-0 px-2 sm:px-0">
         <table class="w-full text-left text-xs min-w-[350px]">
           <thead class="bg-[#faf8f6] text-[10px] uppercase text-gray-500 border-b border-[#e8dbd3] sticky top-0"><tr><th class="p-2">Servicio</th><th class="p-2">Precio</th><th class="p-2 text-center">Acciones</th></tr></thead>
           <tbody id="tabla-servicios"></tbody>
@@ -502,7 +529,7 @@
     </div>
   </div>
 
-  <div id="adm-crm" class="adm-panel hidden bg-white p-3.5 rounded-2xl border border-[#e8dbd3] shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+  <div id="adm-crm" class="adm-panel hidden bg-white p-3 sm:p-3.5 rounded-2xl border border-[#e8dbd3] shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
     <div class="lg:col-span-5 space-y-2.5 bg-[#faf8f6] p-3.5 rounded-xl border border-[#e8dbd3]">
       <h2 id="cliente-form-titulo" class="text-sm font-bold"><i class="fa-solid fa-users text-[#b88a73] mr-2"></i>Registrar Cliente</h2>
       <input type="hidden" id="cliente-edit-id">
@@ -524,7 +551,7 @@
     </div>
     <div class="lg:col-span-7 space-y-2.5">
       <h2 class="text-sm font-bold"><i class="fa-solid fa-list text-[#b88a73] mr-2"></i>Directorio</h2>
-      <div class="overflow-x-auto max-h-[380px] overflow-y-auto">
+      <div class="overflow-x-auto max-h-[380px] overflow-y-auto tabla-scroll -mx-2 sm:mx-0 px-2 sm:px-0">
         <table class="w-full text-left text-xs min-w-[500px]">
           <thead class="bg-[#faf8f6] text-[10px] uppercase text-gray-500 border-b border-[#e8dbd3] sticky top-0"><tr><th class="p-2">Cliente</th><th class="p-2">Contacto</th><th class="p-2">Tipo</th><th class="p-2 text-center">Acciones</th></tr></thead>
           <tbody id="tabla-clientes"></tbody>
@@ -533,7 +560,7 @@
     </div>
   </div>
 
-  <div id="adm-finanzas" class="adm-panel hidden bg-white p-3.5 rounded-2xl border border-[#e8dbd3] shadow-sm space-y-3">
+  <div id="adm-finanzas" class="adm-panel hidden bg-white p-3 sm:p-3.5 rounded-2xl border border-[#e8dbd3] shadow-sm space-y-3">
     <div class="flex flex-wrap justify-between items-center border-b border-[#e8dbd3] pb-2 gap-2">
       <h2 class="text-sm font-bold"><i class="fa-solid fa-wallet text-[#b88a73] mr-2"></i>Control Financiero</h2>
       <div class="flex items-center gap-2">
@@ -568,7 +595,7 @@
       </div>
       <div class="lg:col-span-7 space-y-2">
         <h3 class="text-xs font-bold"><i class="fa-solid fa-list mr-1 text-[#b88a73]"></i>Historial de Egresos</h3>
-        <div class="overflow-x-auto max-h-[220px] overflow-y-auto">
+        <div class="overflow-x-auto max-h-[220px] overflow-y-auto tabla-scroll -mx-2 sm:mx-0 px-2 sm:px-0">
           <table class="w-full text-left text-xs min-w-[400px]">
             <thead class="bg-[#faf8f6] text-[10px] uppercase text-gray-500 border-b border-[#e8dbd3] sticky top-0"><tr><th class="p-2">Fecha</th><th class="p-2">Concepto</th><th class="p-2">Categoría</th><th class="p-2">Monto</th><th class="p-2 text-center">Acción</th></tr></thead>
             <tbody id="tabla-gastos"></tbody>
@@ -578,7 +605,7 @@
     </div>
   </div>
 
-  <div id="adm-materiales" class="adm-panel hidden bg-white p-3.5 rounded-2xl border border-[#e8dbd3] shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+  <div id="adm-materiales" class="adm-panel hidden bg-white p-3 sm:p-3.5 rounded-2xl border border-[#e8dbd3] shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
     <div class="lg:col-span-5 space-y-2.5 bg-[#faf8f6] p-3.5 rounded-xl border border-[#e8dbd3]">
       <h2 id="cat-form-titulo" class="text-sm font-bold"><i class="fa-solid fa-layer-group text-[#b88a73] mr-2"></i>Registrar Material</h2>
       <input type="hidden" id="cat-edit-id">
@@ -597,7 +624,7 @@
     </div>
     <div class="lg:col-span-7 space-y-2.5">
       <h2 class="text-sm font-bold"><i class="fa-solid fa-list text-[#b88a73] mr-2"></i>Catálogo de Materiales</h2>
-      <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
+      <div class="overflow-x-auto max-h-[420px] overflow-y-auto tabla-scroll -mx-2 sm:mx-0 px-2 sm:px-0">
         <table class="w-full text-left text-xs min-w-[450px]">
           <thead class="bg-[#faf8f6] text-[10px] uppercase text-gray-500 border-b border-[#e8dbd3] sticky top-0"><tr><th class="p-2">Categoría</th><th class="p-2">Material</th><th class="p-2">Unidad</th><th class="p-2">Costo</th><th class="p-2 text-center">Acciones</th></tr></thead>
           <tbody id="tabla-catalogo-materiales"></tbody>
@@ -606,12 +633,12 @@
     </div>
   </div>
 
-  <div id="adm-movimientos" class="adm-panel hidden bg-white p-3.5 rounded-2xl border border-[#e8dbd3] shadow-sm space-y-3">
+  <div id="adm-movimientos" class="adm-panel hidden bg-white p-3 sm:p-3.5 rounded-2xl border border-[#e8dbd3] shadow-sm space-y-3">
     <div class="flex justify-between items-center border-b border-[#e8dbd3] pb-2">
       <h2 class="text-sm font-bold"><i class="fa-solid fa-arrow-right-arrow-left text-[#b88a73] mr-2"></i>Movimientos de Inventario</h2>
       <button onclick="cargarMovimientos()" class="text-[10px] bg-[#faf8f6] border border-[#e8dbd3] px-2.5 py-1 rounded-lg"><i class="fa-solid fa-sync mr-1"></i>Actualizar</button>
     </div>
-    <div class="overflow-x-auto max-h-[500px] overflow-y-auto">
+    <div class="overflow-x-auto max-h-[500px] overflow-y-auto tabla-scroll -mx-2 sm:mx-0 px-2 sm:px-0">
       <table class="w-full text-left text-xs min-w-[650px]">
         <thead class="bg-[#faf8f6] text-[10px] uppercase text-gray-500 border-b border-[#e8dbd3] sticky top-0"><tr><th class="p-2">Fecha</th><th class="p-2">Insumo</th><th class="p-2 text-center">Tipo</th><th class="p-2 text-center">Cant</th><th class="p-2 text-center">Antes</th><th class="p-2 text-center">Después</th><th class="p-2">Motivo</th></tr></thead>
         <tbody id="tabla-movimientos"></tbody>
@@ -634,7 +661,7 @@
 
 <!-- MODALES -->
 <div id="modal-arqueo" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3">
-  <div class="bg-white rounded-2xl max-w-lg w-full p-4 space-y-3 border border-[#e8dbd3] shadow-xl">
+  <div class="bg-white rounded-2xl max-w-lg w-full p-4 space-y-3 border border-[#e8dbd3] shadow-xl modal-box-mobile max-h-[90vh] overflow-y-auto">
     <div class="flex justify-between items-center border-b border-[#e8dbd3] pb-2"><h3 class="text-sm font-bold"><i class="fa-solid fa-scale-balanced mr-2 text-[#b88a73]"></i>Arqueo Diario</h3><button onclick="cerrarArqueoCaja()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark"></i></button></div>
     <div id="contenido-arqueo" class="space-y-2 text-xs max-h-64 overflow-y-auto pr-1"></div>
     <div class="border-t border-[#e8dbd3] pt-2 flex justify-end"><button onclick="cerrarArqueoCaja()" class="bg-[#2c2c2c] text-white px-3.5 py-1.5 rounded-xl font-bold text-xs">Cerrar</button></div>
@@ -642,7 +669,7 @@
 </div>
 
 <div id="modal-historial-cliente" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3">
-  <div class="bg-white rounded-2xl max-w-2xl w-full p-4 space-y-3 border border-[#e8dbd3] shadow-xl">
+  <div class="bg-white rounded-2xl max-w-2xl w-full p-4 space-y-3 border border-[#e8dbd3] shadow-xl modal-box-mobile max-h-[90vh] overflow-y-auto">
     <div class="flex justify-between items-center border-b border-[#e8dbd3] pb-2"><h3 id="titulo-historial-cliente" class="text-sm font-bold"><i class="fa-solid fa-clock-rotate-left mr-2 text-[#b88a73]"></i>Historial</h3><button onclick="cerrarHistorialCliente()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark"></i></button></div>
     <div id="contenido-historial-cliente" class="space-y-2 text-xs max-h-80 overflow-y-auto pr-1"></div>
     <div class="border-t border-[#e8dbd3] pt-2 flex justify-end"><button onclick="cerrarHistorialCliente()" class="bg-[#2c2c2c] text-white px-3.5 py-1.5 rounded-xl font-bold text-xs">Cerrar</button></div>
@@ -650,7 +677,7 @@
 </div>
 
 <div id="modal-input" class="hidden fixed inset-0 bg-black/50 z-[120] flex items-center justify-center p-3">
-  <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 border border-[#e8dbd3] shadow-xl animate-fadeIn">
+  <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 border border-[#e8dbd3] shadow-xl animate-fadeIn modal-box-mobile max-h-[95vh] overflow-y-auto">
     <div class="flex justify-between items-center border-b border-[#e8dbd3] pb-2"><h3 id="modal-input-titulo" class="text-sm font-bold"><i class="fa-solid fa-pen-to-square mr-2 text-[#b88a73]"></i>Editar</h3><button onclick="cerrarModalInput()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark"></i></button></div>
     <div id="modal-input-campos" class="space-y-3"></div>
     <div id="modal-input-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl px-3 py-2 flex items-start space-x-2"><i class="fa-solid fa-circle-exclamation mt-0.5"></i><span id="modal-input-error-text"></span></div>
@@ -676,7 +703,7 @@
 </div>
 
 <div id="modal-cliente-nuevo" class="hidden fixed inset-0 bg-black/50 z-[120] flex items-center justify-center p-3">
-  <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 border border-[#e8dbd3] shadow-xl animate-fadeIn">
+  <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 border border-[#e8dbd3] shadow-xl animate-fadeIn modal-box-mobile max-h-[95vh] overflow-y-auto">
     <div class="flex justify-between items-center border-b border-[#e8dbd3] pb-2"><h3 class="text-sm font-bold"><i class="fa-solid fa-user-plus mr-2 text-[#b88a73]"></i>Nuevo Cliente</h3><button onclick="cerrarModalClienteNuevo()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark"></i></button></div>
     <div class="space-y-2.5">
       <input type="text" id="nuevo-cliente-nombre" placeholder="Nombre o empresa *" class="w-full bg-[#faf8f6] border border-[#e8dbd3] rounded-lg px-2.5 py-1.5 text-xs">
@@ -731,7 +758,7 @@
 
 <!-- MODAL VER ORDEN -->
 <div id="modal-ver-orden" class="hidden fixed inset-0 bg-black/50 z-[120] flex items-center justify-center p-3">
-  <div class="bg-white rounded-2xl max-w-2xl w-full p-5 space-y-4 border border-[#e8dbd3] shadow-xl animate-fadeIn max-h-[90vh] overflow-y-auto">
+  <div class="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-5 space-y-4 border border-[#e8dbd3] shadow-xl animate-fadeIn max-h-[90vh] overflow-y-auto">
     <div class="flex justify-between items-center border-b border-[#e8dbd3] pb-2">
       <h3 id="modal-ver-orden-titulo" class="text-sm font-bold"><i class="fa-solid fa-clipboard-check mr-2 text-[#b88a73]"></i>Detalle</h3>
       <div class="flex gap-1.5">
@@ -747,9 +774,9 @@
   </div>
 </div>
 
-<!-- MODAL EDITAR ORDEN (NUEVO) -->
+<!-- MODAL EDITAR ORDEN -->
 <div id="modal-editar-orden" class="hidden fixed inset-0 bg-black/50 z-[125] flex items-center justify-center p-3">
-  <div class="bg-white rounded-2xl max-w-2xl w-full p-5 space-y-4 border border-[#e8dbd3] shadow-xl animate-fadeIn max-h-[95vh] overflow-y-auto">
+  <div class="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-5 space-y-4 border border-[#e8dbd3] shadow-xl animate-fadeIn max-h-[95vh] overflow-y-auto">
     <div class="flex justify-between items-center border-b border-[#e8dbd3] pb-2">
       <h3 id="modal-editar-orden-titulo" class="text-sm font-bold"><i class="fa-solid fa-pen-to-square mr-2 text-[#b88a73]"></i>Editar Orden</h3>
       <button onclick="cerrarModalEditarOrden()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark"></i></button>
@@ -786,7 +813,6 @@
       <textarea id="eo-notas" rows="2" class="w-full bg-[#faf8f6] border border-[#e8dbd3] rounded-lg px-2.5 py-1.5 text-xs"></textarea>
     </div>
 
-    <!-- ÍTEMS DE LA ORDEN -->
     <div class="bg-[#faf8f6] p-3 rounded-xl border border-[#e8dbd3] space-y-2">
       <div class="flex justify-between items-center">
         <h4 class="text-[10px] font-bold uppercase text-gray-700"><i class="fa-solid fa-list text-[#b88a73] mr-1"></i>Ítems de la orden</h4>
@@ -795,7 +821,6 @@
       <div id="eo-items-container" class="space-y-2 max-h-[200px] overflow-y-auto"></div>
     </div>
 
-    <!-- TOTAL Y PAGOS -->
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white p-3 rounded-xl border border-[#e8dbd3]">
       <div class="space-y-1">
         <div class="flex justify-between items-center"><span class="text-[10px] font-semibold text-gray-500 uppercase">Total:</span><span id="eo-total-view" class="text-base font-extrabold text-[#b88a73]">$0.00</span></div>
@@ -806,7 +831,7 @@
         <label class="block text-[10px] font-semibold uppercase text-gray-500">Registrar abono ($)</label>
         <div class="flex gap-1.5">
           <input type="number" id="eo-abono-monto" step="0.01" min="0" placeholder="0.00" class="flex-1 bg-[#faf8f6] border border-[#e8dbd3] rounded-lg px-2 py-1.5 text-xs font-bold text-[#b88a73]">
-          <select id="eo-abono-metodo" class="w-[40%] bg-[#faf8f6] border border-[#e8dbd3] rounded-lg px-1 py-1.5 text-[10px]">
+          <select id="eo-abono-metodo" class="w-[45%] bg-[#faf8f6] border border-[#e8dbd3] rounded-lg px-1 py-1.5 text-[10px]">
             <option value="Efectivo USD">Efectivo ($)</option><option value="Pago Móvil">Pago Móvil</option><option value="Zelle">Zelle</option><option value="Cashea">Cashea</option><option value="Transferencia">Transfer.</option>
           </select>
         </div>
@@ -825,7 +850,7 @@
 
 <!-- MODAL PAGO ORDEN -->
 <div id="modal-pago-orden" class="hidden fixed inset-0 bg-black/50 z-[130] flex items-center justify-center p-3">
-  <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 border border-[#e8dbd3] shadow-xl animate-fadeIn">
+  <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 border border-[#e8dbd3] shadow-xl animate-fadeIn modal-box-mobile max-h-[95vh] overflow-y-auto">
     <div class="flex justify-between items-center border-b border-[#e8dbd3] pb-2"><h3 class="text-sm font-bold"><i class="fa-solid fa-money-bill-wave mr-2 text-emerald-600"></i>Registrar pago</h3><button onclick="cerrarModalPagoOrden()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark"></i></button></div>
     <div class="bg-[#faf8f6] p-3 rounded-xl border border-[#e8dbd3] text-xs space-y-1">
       <div class="flex justify-between"><span class="text-gray-500">Orden:</span><span id="mp-orden-num" class="font-bold">-</span></div>
@@ -884,7 +909,6 @@ const auth = firebase.auth();
 const DOMINIO_USUARIO = '@lanestudio.app';
 const ESTADOS_ORDEN = ['Cotización', 'Pendiente', 'En Diseño', 'En Impresión', 'Listo', 'Entregado'];
 
-// Datos de Pago Móvil que se mostrarán en los PDFs y WhatsApp
 const DATOS_PAGO_MOVIL = {
   banco: "Provincial",
   telefono: "0414-1614422",
@@ -916,7 +940,7 @@ let ventasCache = [];
 let debounceVentasTimer = null;
 let chartVentasMes = null;
 let chartMetodosPago = null;
-let editandoOrdenItems = []; // Para el modal de edición
+let editandoOrdenItems = [];
 
 const HOJAS_ESTANDAR = [
   { id:'a4', nombre:'A4', ancho:21, alto:29.7 },
@@ -991,11 +1015,9 @@ function calcularEstadoPago(orden) {
   return 'Pendiente';
 }
 
-// NUEVA FUNCIÓN: Sincroniza una orden pagada/entregada con el Dashboard
 async function sincronizarVentaDesdeOrden(orden) {
   try {
     const ventasExistentes = await db.collection('ventas').where('ordenVinculada', '==', orden.id).get();
-    
     if (ventasExistentes.empty) {
       const totalAbonado = num(orden.abonado) > 0 ? num(orden.abonado) : num(orden.precio);
       await db.collection('ventas').add({
@@ -1011,7 +1033,6 @@ async function sincronizarVentaDesdeOrden(orden) {
         ordenVinculada: orden.id,
         usuario: usuarioActual ? usuarioActual.email : 'desconocido'
       });
-      console.log("Venta sincronizada en Dashboard para la orden:", orden.numero);
     }
   } catch (e) {
     console.error("Error al sincronizar venta:", e);
@@ -1382,7 +1403,6 @@ document.addEventListener('keydown', e => {
   }
 });
 
-// Fechas inteligentes
 document.addEventListener('input', e => {
   if (e.target?.classList?.contains('fecha-inteligente')) {
     const parse = parsearFechaInteligente(e.target.value);
@@ -1991,15 +2011,10 @@ async function cobrarDesdeCotizador() {
   const numero = await obtenerSiguienteNumeroOrden('COT');
   const totalUSD = itemsPresupuesto.reduce((a, it) => a + (it.precio !== null ? it.precio : it.cant * it.costo * (1 + it.ganancia/100)), 0);
   
-  // CORRECCIÓN DEFINITIVA: Guardamos el precio UNITARIO, no el total.
   const itemsParaOrden = itemsPresupuesto.map(i => {
     const totalFila = i.precio !== null ? i.precio : i.cant * i.costo * (1 + i.ganancia/100);
     const precioUnitario = totalFila / (i.cant || 1);
-    return { 
-      desc: i.nombre, 
-      cant: i.cant, 
-      precio: precioUnitario // Guardamos el unitario
-    };
+    return { desc: i.nombre, cant: i.cant, precio: precioUnitario };
   });
 
   try {
@@ -2039,15 +2054,10 @@ async function guardarCotizacionEnKanban() {
   const totalUSD = itemsPresupuesto.reduce((a, it) => a + (it.precio !== null ? it.precio : it.cant * it.costo * (1 + it.ganancia/100)), 0);
   const concepto = itemsPresupuesto.map(i => `${i.cant}x ${i.nombre}`).join(' + ');
   
-  // CORRECCIÓN DEFINITIVA: Guardamos el precio UNITARIO, no el total.
   const itemsParaOrden = itemsPresupuesto.map(i => {
     const totalFila = i.precio !== null ? i.precio : i.cant * i.costo * (1 + i.ganancia/100);
     const precioUnitario = totalFila / (i.cant || 1);
-    return { 
-      desc: i.nombre, 
-      cant: i.cant, 
-      precio: precioUnitario // Guardamos el unitario
-    };
+    return { desc: i.nombre, cant: i.cant, precio: precioUnitario };
   });
 
   try {
@@ -2597,7 +2607,6 @@ async function cambiarEstadoOrden(id, ne) {
       historial: firebase.firestore.FieldValue.arrayUnion({ estado: ne, fecha: new Date().toLocaleString(), usuario: usuarioActual ? usuarioActual.email : 'desconocido' }) 
     });
     
-    // NUEVO: Sincronizar con Ventas si se entrega o paga
     if (ne === 'Entregado' || calcularEstadoPago({...o, estado: ne}) === 'Pagado') {
         await sincronizarVentaDesdeOrden({...o, estado: ne});
     }
@@ -2630,18 +2639,16 @@ function abrirModalNuevaOrden() {
   setTimeout(() => $('orden-concepto').focus(), 100);
 }
 
-// ================= EDITAR ORDEN COMPLETO (NUEVO MODAL) =================
+// ================= EDITAR ORDEN COMPLETO =================
 function abrirModalEditarOrden(id) {
   const o = listaOrdenesDB.find(x => x.id === id);
   if (!o) { mostrarNotificacion("Orden no encontrada.", "error"); return; }
   editandoOrdenId = id;
   
-  // CORRECCIÓN: Los ítems guardados SIEMPRE tienen el precio UNITARIO.
-  // No necesitamos dividir ni adivinar.
   editandoOrdenItems = (Array.isArray(o.items) ? JSON.parse(JSON.stringify(o.items)) : []).map(it => ({
     desc: it.desc || '',
     cant: it.cant || 1,
-    precio: it.precio || 0 // Este es el precio UNITARIO correcto.
+    precio: it.precio || 0
   }));
   
   $('modal-editar-orden-titulo').innerHTML = `<i class="fa-solid fa-pen-to-square mr-2 text-[#b88a73]"></i>Editar ${escapeHTML(o.numero || 'Orden')}`;
@@ -2694,7 +2701,6 @@ function renderizarItemsEditarOrden() {
       <button onclick="eliminarItemEditarOrden(${i})" class="text-rose-500 hover:text-rose-700 p-1"><i class="fa-solid fa-trash"></i></button>
     </div>`;
   });
-  // Listeners
   cont.querySelectorAll('.eo-item-desc').forEach(el => el.addEventListener('input', e => {
     editandoOrdenItems[int(el.dataset.idx)].desc = el.value;
     actualizarResumenEditarOrden();
@@ -2746,7 +2752,6 @@ async function registrarAbonoDesdeEditarOrden() {
       })
     });
 
-    // ⚡ NUEVA LÍNEA: Sincronizar con el Dashboard de Ventas si se completó el pago
     if (nuevoEstado === 'Pagado') {
         await sincronizarVentaDesdeOrden({ ...o, abonado: nuevoAb, estado_pago: nuevoEstado });
     }
@@ -2754,7 +2759,6 @@ async function registrarAbonoDesdeEditarOrden() {
     mostrarNotificacion(`Abono registrado. Estado: ${nuevoEstado}`);
     $('eo-abono-monto').value = '';
     $('eo-error').classList.add('hidden');
-    // Refrescar datos locales
     const oAct = listaOrdenesDB.find(x => x.id === editandoOrdenId);
     if (oAct) { oAct.abonado = nuevoAb; oAct.estado_pago = nuevoEstado; }
     actualizarResumenEditarOrden();
@@ -2776,11 +2780,10 @@ async function guardarCambiosEditarOrden() {
   const abonado = num(o.abonado);
   const nuevoEstadoPago = abonado >= total - 0.01 ? 'Pagado' : (abonado > 0 ? 'Abonado' : 'Pendiente');
   
-  // CORRECCIÓN: Guardamos el precio UNITARIO en la base de datos.
   const itemsParaGuardar = editandoOrdenItems.map(it => ({
       desc: it.desc || '',
       cant: it.cant || 1,
-      precio: it.precio || 0 // Guardamos el unitario, NO el total.
+      precio: it.precio || 0
   }));
 
   try {
@@ -2952,7 +2955,6 @@ async function confirmarPagoOrden() {
       })
     });
     
-    // NUEVO: Si la orden quedó totalmente pagada, sincronizamos con Ventas
     if (nuevoEstado === 'Pagado') {
         await sincronizarVentaDesdeOrden({ ...ordenPagandoActual, abonado: nuevoAbonado, estado_pago: nuevoEstado });
     }
@@ -3642,19 +3644,88 @@ function enviarUltimaVentaWhatsApp() {
   window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, '_blank');
 }
 
-// ================= PDF =================
+// ================= PDF (VERSIÓN ROBUSTA MÓVIL) =================
+function esMovil() {
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 768;
+}
+
+function esNavegadorInApp() {
+  const ua = navigator.userAgent || '';
+  return /FBAN|FBAV|Instagram|Line\/|WhatsApp|Twitter/i.test(ua);
+}
+
 function imprimirComoPDF(html, titulo) {
+  const htmlDoc = `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${titulo}</title><style>@page{size:A4;margin:15mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}body{font-family:'Inter','Segoe UI',Arial,sans-serif;margin:0;padding:0;color:#2c2c2c;background:white}table{width:100%;border-collapse:collapse}@media print{body{padding:0}}</style></head><body>${html}</body></html>`;
+
+  // 1) Navegadores in-app: NO permiten imprimir. Avisar al usuario.
+  if (esNavegadorInApp()) {
+    const ok = confirm("⚠️ Estás dentro de WhatsApp/Instagram/Facebook.\n\nEsos navegadores NO permiten generar PDFs. Debes abrir LAN Estudio en Chrome o Safari.\n\n¿Quieres intentar de todos modos? (probablemente falle)");
+    if (!ok) return;
+  }
+
+  // 2) Móvil: abrir en ventana nueva → mejor compatibilidad con el diálogo de impresión del sistema
+  if (esMovil()) {
+    try {
+      const win = window.open('', '_blank');
+      if (win && win.document) {
+        win.document.open();
+        win.document.write(htmlDoc);
+        win.document.close();
+        win.onload = () => {
+          setTimeout(() => {
+            try { win.focus(); win.print(); } catch(e) { console.warn('print fallo:', e); }
+          }, 300);
+        };
+        // Fallback por si onload no dispara
+        setTimeout(() => {
+          try { if (!win.closed) { win.focus(); win.print(); } } catch(e){}
+        }, 1000);
+        return;
+      }
+    } catch(e) {
+      console.warn('window.open bloqueado, usando fallback iframe:', e);
+    }
+    // Fallback: descargar HTML para abrir manualmente
+    try {
+      const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${titulo.replace(/[^\w-]/g,'_')}.html`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+      mostrarNotificacion("Se descargó el documento. Ábrelo en tu navegador para imprimir/guardar como PDF.", "error");
+    } catch(e) {
+      mostrarNotificacion("No se pudo abrir la impresión. Intenta desde Chrome/Safari.", "error");
+    }
+    return;
+  }
+
+  // 3) Escritorio: iframe oculto con espera de carga real
   const iframe = document.createElement('iframe');
   iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
   document.body.appendChild(iframe);
   const doc = iframe.contentWindow.document;
   doc.open();
-  doc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${titulo}</title><style>@page{size:A4;margin:15mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}body{font-family:'Inter','Segoe UI',Arial,sans-serif;margin:0;padding:0;color:#2c2c2c;background:white}table{width:100%;border-collapse:collapse}</style></head><body>${html}</body></html>`);
+  doc.write(htmlDoc);
   doc.close();
-  setTimeout(() => {
-    try { iframe.contentWindow.focus(); iframe.contentWindow.print(); } catch(e){ console.error(e); }
+
+  const triggerPrint = () => {
+    try {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    } catch(e) { console.error(e); }
     setTimeout(() => { if (document.body.contains(iframe)) document.body.removeChild(iframe); }, 2000);
-  }, 500);
+  };
+
+  if (iframe.contentWindow.document.readyState === 'complete') {
+    setTimeout(triggerPrint, 300);
+  } else {
+    iframe.onload = () => setTimeout(triggerPrint, 300);
+    // Fallback
+    setTimeout(() => { if (document.body.contains(iframe)) triggerPrint(); }, 1500);
+  }
 }
 
 function getLogoHTML() {
@@ -3679,13 +3750,13 @@ function exportarPDFPresupuesto() {
   
   const notaCondiciones = `
     <div style="background:#faf8f6;border:1px solid #e8dbd3;border-radius:12px;padding:16px;margin-top:20px;font-size:11px;color:#5c4a2e;">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;">
-        <div style="flex:1;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:200px;">
           <p style="margin:0 0 8px 0;font-weight:bold;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:#8a6f5c;">Condiciones de Pago</p>
           <p style="margin:3px 0;color:#71717a;">• Se requiere un <b style="color:#2c2c2c;">abono del 50%</b> para iniciar la producción.</p>
           <p style="margin:3px 0;color:#71717a;">• El <b style="color:#2c2c2c;">50% restante</b> se cancela al momento de la entrega.</p>
         </div>
-        <div style="flex:1;border-left:1px dashed #e8dbd3;padding-left:16px;">
+        <div style="flex:1;min-width:200px;border-left:1px dashed #e8dbd3;padding-left:16px;">
           <p style="margin:0 0 8px 0;font-weight:bold;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:#8a6f5c;">Datos Pago Móvil</p>
           <p style="margin:3px 0;color:#71717a;">Banco: <b style="color:#2c2c2c;">${DATOS_PAGO_MOVIL.banco}</b></p>
           <p style="margin:3px 0;color:#71717a;">Teléfono: <b style="color:#2c2c2c;">${DATOS_PAGO_MOVIL.telefono}</b></p>
@@ -3695,13 +3766,13 @@ function exportarPDFPresupuesto() {
     </div>`;
   
   const html = `<div style="padding:20px;">
-    <div style="display:flex;justify-content:space-between;border-bottom:2px solid #b88a73;padding-bottom:15px;margin-bottom:20px;">
+    <div style="display:flex;justify-content:space-between;border-bottom:2px solid #b88a73;padding-bottom:15px;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
       <div style="display:flex;align-items:center;gap:12px;">${getLogoHTML()}<div><h3 style="font-size:20px;font-weight:bold;margin:0;">LAN ESTUDIO</h3><p style="font-size:11px;color:#71717a;margin:0;">Agencia de Publicidad</p></div></div>
       <div style="text-align:right;"><h4 style="font-size:16px;font-weight:bold;color:#b88a73;margin:0;">PRESUPUESTO</h4><p style="font-size:11px;color:#71717a;margin:4px 0 0 0;">${fecha}</p></div>
     </div>
-    <div style="font-size:12px;background:#faf8f6;padding:14px;border-radius:12px;border:1px solid #e8dbd3;margin-bottom:20px;display:flex;justify-content:space-between;"><div><b>Para:</b> <b>${escapeHTML(cl)}</b></div><div><b>Validez:</b> ${escapeHTML(va)}</div></div>
+    <div style="font-size:12px;background:#faf8f6;padding:14px;border-radius:12px;border:1px solid #e8dbd3;margin-bottom:20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;"><div><b>Para:</b> <b>${escapeHTML(cl)}</b></div><div><b>Validez:</b> ${escapeHTML(va)}</div></div>
     <table style="margin-bottom:20px;"><thead><tr style="background:#f7f4f0;font-size:11px;text-transform:uppercase;color:#71717a;border-bottom:1px solid #e8dbd3;"><th style="padding:10px;text-align:left;width:50%;">Descripción</th><th style="padding:10px;text-align:center;width:12%;">Cant</th><th style="padding:10px;text-align:right;width:19%;">Unit.</th><th style="padding:10px;text-align:right;width:19%;">Total</th></tr></thead><tbody>${filas}</tbody></table>
-    <div style="display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid #e8dbd3;padding-top:20px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid #e8dbd3;padding-top:20px;flex-wrap:wrap;gap:12px;">
       <div style="font-size:11px;color:#71717a;"><p style="margin:0;"><b>Condiciones:</b> Sujeto a revisión de arte final.</p><p style="color:#b88a73;font-weight:500;margin-top:6px;">¡Gracias por confiar en LAN Estudio! 🚀</p></div>
       <div style="width:280px;background:#faf8f6;padding:18px;border-radius:12px;border:1px solid #e8dbd3;"><div style="display:flex;justify-content:space-between;font-size:14px;font-weight:bold;margin-bottom:8px;"><span style="font-size:11px;color:#71717a;text-transform:uppercase;">Total:</span><span style="font-size:18px;font-weight:800;color:#b88a73;">${tu}</span></div>${bcv}</div>
     </div>
@@ -3734,14 +3805,14 @@ function exportarReciboCajaPDF() {
     extra += '</div>';
   }
   const html = `<div style="padding:20px;">
-    <div style="display:flex;justify-content:space-between;border-bottom:2px solid #b88a73;padding-bottom:15px;margin-bottom:20px;">
+    <div style="display:flex;justify-content:space-between;border-bottom:2px solid #b88a73;padding-bottom:15px;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
       <div style="display:flex;align-items:center;gap:12px;">${getLogoHTML()}<div><h3 style="font-size:18px;font-weight:bold;margin:0;">LAN ESTUDIO</h3><p style="font-size:11px;color:#71717a;margin:0;">Comprobante de Venta</p></div></div>
       <div style="text-align:right;"><h4 style="font-size:14px;font-weight:bold;color:#b88a73;margin:0;">TICKET</h4><p style="font-size:11px;color:#71717a;margin:4px 0 0 0;">${fecha}</p></div>
     </div>
     <div style="font-size:12px;background:#faf8f6;padding:12px;border-radius:12px;border:1px solid #e8dbd3;margin-bottom:20px;"><b>Cliente:</b> <b>${escapeHTML(cl)}</b></div>
     <table style="margin-bottom:20px;"><thead><tr style="background:#f7f4f0;font-size:11px;text-transform:uppercase;color:#71717a;border-bottom:1px solid #e8dbd3;"><th style="padding:10px;text-align:left;width:48%;">Descripción</th><th style="padding:10px;text-align:center;width:14%;">Cant</th><th style="padding:10px;text-align:right;width:19%;">Precio</th><th style="padding:10px;text-align:right;width:19%;">Subtotal</th></tr></thead><tbody>${filas}</tbody></table>
     ${extra}
-    <div style="display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid #e8dbd3;padding-top:20px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid #e8dbd3;padding-top:20px;flex-wrap:wrap;gap:12px;">
       <div style="font-size:11px;color:#b88a73;font-weight:500;">¡Gracias por su compra! 🚀</div>
       <div style="width:280px;background:#faf8f6;padding:15px;border-radius:12px;border:1px solid #e8dbd3;">
         <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:bold;margin-bottom:8px;"><span style="font-size:11px;color:#71717a;text-transform:uppercase;">Total:</span><span style="font-size:16px;font-weight:800;color:#b88a73;">$${parseFloat(tu).toFixed(2)}</span></div>
@@ -3753,7 +3824,6 @@ function exportarReciboCajaPDF() {
   imprimirComoPDF(html, `Recibo_${cl}_${fecha.replace(/[\/:]/g,'-')}`);
 }
 
-// ============ PDF ORDEN CON TABLA DE ÍTEMS ============
 function exportarPDFOrdenActual() {
   if (!ordenActualDetalle) { mostrarNotificacion("No hay orden.", "error"); return; }
   const o = ordenActualDetalle;
@@ -3761,7 +3831,6 @@ function exportarPDFOrdenActual() {
   let hist = '';
   if (Array.isArray(o.historial) && o.historial.length) hist = o.historial.map(h => `<div style="display:flex;justify-content:space-between;font-size:11px;padding:4px 0;border-bottom:1px solid #f0ebe6;"><span style="font-weight:600;">${escapeHTML(h.estado)}</span><span style="color:#71717a;">${escapeHTML(h.fecha)}</span></div>`).join('');
   
-  // Generar tabla de ítems si existen
   let itemsTableHTML = '';
   if (Array.isArray(o.items) && o.items.length > 0) {
     let filas = '';
@@ -3792,16 +3861,15 @@ function exportarPDFOrdenActual() {
   }
   
   const esCotizacion = o.estado === 'Cotización';
-  // Nota de condiciones para cotizaciones en el PDF (diseño minimalista de 2 columnas)
   const notaCondicionesHTML = esCotizacion ? `
     <div style="background:#faf8f6;border:1px solid #e8dbd3;border-radius:12px;padding:16px;margin-bottom:20px;font-size:11px;">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;">
-        <div style="flex:1;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:200px;">
           <p style="margin:0 0 8px 0;font-weight:bold;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:#8a6f5c;">Condiciones de Pago</p>
           <p style="margin:3px 0;color:#71717a;">• Se requiere un <b style="color:#2c2c2c;">abono del 50%</b> para iniciar la producción.</p>
           <p style="margin:3px 0;color:#71717a;">• El <b style="color:#2c2c2c;">50% restante</b> se cancela al momento de la entrega.</p>
         </div>
-        <div style="flex:1;border-left:1px dashed #e8dbd3;padding-left:16px;">
+        <div style="flex:1;min-width:200px;border-left:1px dashed #e8dbd3;padding-left:16px;">
           <p style="margin:0 0 8px 0;font-weight:bold;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:#8a6f5c;">Datos Pago Móvil</p>
           <p style="margin:3px 0;color:#71717a;">Banco: <b style="color:#2c2c2c;">${DATOS_PAGO_MOVIL.banco}</b></p>
           <p style="margin:3px 0;color:#71717a;">Teléfono: <b style="color:#2c2c2c;">${DATOS_PAGO_MOVIL.telefono}</b></p>
@@ -3811,7 +3879,7 @@ function exportarPDFOrdenActual() {
     </div>` : '';
   
   const html = `<div style="padding:20px;">
-    <div style="display:flex;justify-content:space-between;border-bottom:2px solid #b88a73;padding-bottom:15px;margin-bottom:20px;">
+    <div style="display:flex;justify-content:space-between;border-bottom:2px solid #b88a73;padding-bottom:15px;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
       <div style="display:flex;align-items:center;gap:12px;">${getLogoHTML()}<div><h3 style="font-size:20px;font-weight:bold;margin:0;">LAN ESTUDIO</h3><p style="font-size:11px;color:#71717a;margin:0;">Orden de Trabajo</p></div></div>
       <div style="text-align:right;"><h4 style="font-size:16px;font-weight:bold;color:#b88a73;margin:0;">${escapeHTML(o.numero||'OT')}</h4><p style="font-size:11px;color:#71717a;margin:4px 0 0 0;">${fecha}</p></div>
     </div>
@@ -3830,7 +3898,7 @@ function exportarPDFOrdenActual() {
     ${notaCondicionesHTML}
     
     <div style="background:#faf8f6;padding:16px;border-radius:12px;border:1px solid #e8dbd3;margin-bottom:20px;"><b style="font-size:11px;color:#71717a;text-transform:uppercase;">Historial:</b><div style="margin-top:8px;">${hist}</div></div>
-    <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e8dbd3;padding-top:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e8dbd3;padding-top:16px;flex-wrap:wrap;gap:10px;">
       <div style="font-size:11px;color:#b88a73;font-weight:500;">Orden generada automáticamente</div>
       <div style="background:#faf8f6;padding:12px 20px;border-radius:12px;border:1px solid #e8dbd3;"><span style="font-size:11px;color:#71717a;">Precio: </span><span style="font-size:16px;font-weight:800;color:#b88a73;">$${parseFloat(o.precio||0).toFixed(2)}</span></div>
     </div>
@@ -3845,7 +3913,7 @@ function exportarBalancePDF() {
   const u = $('fin-utilidad-neta').innerText;
   const fecha = new Date().toLocaleDateString();
   const html = `<div style="padding:20px;">
-    <div style="display:flex;justify-content:space-between;border-bottom:2px solid #b88a73;padding-bottom:15px;margin-bottom:20px;">
+    <div style="display:flex;justify-content:space-between;border-bottom:2px solid #b88a73;padding-bottom:15px;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
       <div style="display:flex;align-items:center;gap:12px;">${getLogoHTML()}<div><h3 style="font-size:18px;font-weight:bold;margin:0;">LAN ESTUDIO</h3><p style="font-size:11px;color:#71717a;margin:0;">Estado de Resultados</p></div></div>
       <div style="text-align:right;"><h4 style="font-size:13px;font-weight:bold;color:#b88a73;margin:0;">REPORTE FINANCIERO</h4><p style="font-size:11px;color:#71717a;margin:4px 0 0 0;">${fecha}</p></div>
     </div>
@@ -3868,6 +3936,25 @@ if ('serviceWorker' in navigator) {
       console.warn('[SW] Error al registrar:', err);
     });
   });
+}
+
+// ================= AUTO-REPARACIÓN VENTAS =================
+async function autoRepararVentasFaltantes() {
+  try {
+    const ordenesSnap = await db.collection('ordenes').get();
+    const ventasSnap = await db.collection('ventas').get();
+    const ventasExistentes = new Set();
+    ventasSnap.forEach(d => { const v = d.data(); if (v.ordenVinculada) ventasExistentes.add(v.ordenVinculada); });
+    for (const doc of ordenesSnap.docs) {
+      const o = { id: doc.id, ...doc.data() };
+      if (ventasExistentes.has(o.id)) continue;
+      if (calcularEstadoPago(o) === 'Pagado' && num(o.precio) > 0) {
+        await sincronizarVentaDesdeOrden(o);
+      }
+    }
+  } catch (e) {
+    console.warn('Auto-reparación:', e);
+  }
 }
 
 // ================= INIT =================
@@ -3899,7 +3986,6 @@ auth.onAuthStateChanged(async user => {
     if (validTabs.includes(hash)) switchTab(hash);
     else switchTab('dashboard');
     
-    // 🚀 EJECUTAR AUTO-REPARACIÓN AL INICIAR
     setTimeout(() => autoRepararVentasFaltantes(), 2000);
   } else {
     usuarioActual = null;

@@ -1,0 +1,16 @@
+{
+  "name": "lan-estudio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LAN Estudio - Sistema Integral de Gestión",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check service-worker.js && node --check lan3d-data.js && node --check lan3d-cot.js",
+    "lint": "node --check server.js && node --check service-worker.js && node --check lan3d-data.js && node --check lan3d-cot.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

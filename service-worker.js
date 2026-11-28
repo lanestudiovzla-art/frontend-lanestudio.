@@ -1,10 +1,13 @@
 // LAN Estudio - Service Worker
-const CACHE_NAME = 'lan-estudio-v1.0.0';
+const CACHE_NAME = 'lan-estudio-v1.1.0';
 const URLS_TO_CACHE = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/icon-512.png'
+  '/icon-512.png',
+  '/lan3d-data.js',
+  '/lan3d-cot.js',
+  '/lan3d-modeler.js'
 ];
 
 // Instalar: cachea archivos básicos

@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>LAN Estudio - Sistema de Gestión</title>
+<meta name="description" content="Sistema Integral de Gestión para LAN Estudio (Agencia de Publicidad y Comunicación)">
+<meta property="og:title" content="LAN Estudio - Sistema de Gestión">
+<meta property="og:description" content="Sistema Integral de Gestión para LAN Estudio (Agencia de Publicidad y Comunicación)">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#b88a73">
 <link rel="apple-touch-icon" href="/icon-512.png">
@@ -14,6 +17,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
   * { font-family: 'Inter', sans-serif; }
@@ -59,6 +64,46 @@
   /* Modales full-height en pantallas chicas */
   @media (max-width: 640px) {
     .modal-box-mobile { max-height: 95vh !important; }
+  }
+
+  /* ===== LAN Estudio 3D (Modelador, Impresión 3D, Admin 3D) ===== */
+  .lan3d-scope .tarjeta { background:#fff; border:1px solid #e8dbd3; border-radius:1rem; }
+  .lan3d-scope .opcion { min-height:44px; border:1px solid #d9c8be; background:#fff; border-radius:.75rem; font-size:13px; font-weight:500; padding:4px 8px; }
+  .lan3d-scope .opcion[aria-pressed=true] { border:2px solid #9a6f5a; background:#fff5ef; font-weight:700; }
+  .lan3d-scope .color { width:44px; height:44px; border-radius:999px; border:1px solid transparent; padding:3px; flex:none; background-clip:content-box; box-shadow:inset 0 0 0 1px transparent; }
+  .lan3d-scope .color span { display:block; width:100%; height:100%; border-radius:999px; border:1px solid #bbb; }
+  .lan3d-scope .color[aria-pressed=true] { border:3px solid #2c2c2c; padding:2px; }
+  .lan3d-scope .campo { width:100%; min-height:42px; background:#fff; border:1px solid #b9a59a; border-radius:.75rem; padding:0 10px; font-size:14px; }
+  .lan3d-scope .etq { display:block; font-size:12px; font-weight:600; color:#4b4b4b; margin-bottom:4px; }
+  .lan3d-scope .btn { min-height:42px; border-radius:.75rem; font-weight:700; font-size:13px; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:0 12px; }
+  .lan3d-scope .btn-1 { background:#2c2c2c; color:#fff; }
+  .lan3d-scope .btn-2 { background:#fff; border:1px solid #b9a59a; }
+  #m3d-vista canvas { display:block; width:100%; height:100%; touch-action:none; }
+  @media (max-width:1023px) {
+    #m3d-editor-grid { display:flex; flex-direction:column; gap:8px; }
+    #module-modelador .m3d-grupo { display:none; }
+    #module-modelador .m3d-grupo.activo { display:block; }
+    #module-modelador .m3d-grupo[data-g=principal] { display:block; order:1; }
+    #m3d-chips { order:2; }
+    #m3d-opciones { display:contents; }
+    #module-modelador .m3d-grupo:not([data-g=principal]) { order:3; }
+    #m3d-zona-vista { order:4; }
+    #m3d-barra { position:fixed; left:0; right:0; bottom:0; z-index:30; border-radius:1rem 1rem 0 0; padding-bottom:max(10px, env(safe-area-inset-bottom)); box-shadow:0 -4px 14px rgba(0,0,0,.08); }
+    #m3d-vista { height:240px; }
+    #m3d-editor { padding-bottom:140px; }
+    #m3d-fila-titulo, #module-modelador .solo-ancho { display:none !important; }
+  }
+  @media (max-width:1023px) and (max-height:700px) { #m3d-peso { display:none; } }
+  @media (min-width:1024px) {
+    #module-modelador .solo-movil { display:none !important; }
+    #m3d-color1, #m3d-color2 { flex-wrap:wrap; overflow:visible; gap:0; padding:0; }
+    #m3d-editor-grid { display:grid; grid-template-columns:424px minmax(0,1fr); grid-template-rows:auto 1fr; gap:12px; align-items:start; }
+    #m3d-opciones > :not([hidden]) ~ :not([hidden]) { margin-top:8px; }
+    #m3d-opciones { grid-column:1; grid-row:1 / span 2; }
+    #m3d-zona-vista { grid-column:2; grid-row:1; }
+    #m3d-barra { grid-column:2; grid-row:2; }
+    #m3d-chips { display:none; }
+    #m3d-vista { height:max(340px, calc(100dvh - 400px)); }
   }
 </style>
 </head>
@@ -134,6 +179,7 @@
 <nav class="nav-scroll bg-white border-b border-[#e8dbd3] px-2 sm:px-6 py-2 flex items-center gap-1.5 shadow-xs sticky top-0 z-40">
   <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-3 py-1.5 rounded-xl font-medium text-xs text-gray-600 hover:bg-[#faf8f6] transition whitespace-nowrap shrink-0"><i class="fa-solid fa-chart-pie mr-1.5"></i>Dashboard</button>
   <button onclick="switchTab('cotizador')" id="tab-cotizador" class="tab-btn px-3 py-1.5 rounded-xl font-medium text-xs text-gray-600 hover:bg-[#faf8f6] transition whitespace-nowrap shrink-0"><i class="fa-solid fa-file-invoice-dollar mr-1.5"></i>Cotizador</button>
+  <button onclick="switchTab('modelador')" id="tab-modelador" class="tab-btn px-3 py-1.5 rounded-xl font-medium text-xs text-gray-600 hover:bg-[#faf8f6] transition whitespace-nowrap shrink-0"><i class="fa-solid fa-cubes mr-1.5"></i>Modelador</button>
   <button onclick="switchTab('trabajos')" id="tab-trabajos" class="tab-btn px-3 py-1.5 rounded-xl font-medium text-xs text-gray-600 hover:bg-[#faf8f6] transition relative whitespace-nowrap shrink-0"><i class="fa-solid fa-clipboard-list mr-1.5"></i>Trabajos <span id="badge-trabajos" class="ml-1 bg-[#b88a73] text-white text-[10px] px-1.5 py-0.5 rounded-full hidden">0</span></button>
   <button onclick="switchTab('caja')" id="tab-caja" class="tab-btn px-3 py-1.5 rounded-xl font-medium text-xs text-gray-600 hover:bg-[#faf8f6] transition whitespace-nowrap shrink-0"><i class="fa-solid fa-cash-register mr-1.5"></i>Caja</button>
   <button onclick="switchTab('ventas')" id="tab-ventas" class="tab-btn px-3 py-1.5 rounded-xl font-medium text-xs text-gray-600 hover:bg-[#faf8f6] transition whitespace-nowrap shrink-0"><i class="fa-solid fa-receipt mr-1.5"></i>Ventas</button>
@@ -188,7 +234,7 @@
           <h3 class="text-xs font-bold uppercase tracking-wider text-gray-700"><i class="fa-solid fa-wand-magic-sparkles text-[#b88a73] mr-1"></i>¿Qué vas a cotizar?</h3>
           <button onclick="cerrarCalculadora()" id="btn-cerrar-calc" class="hidden text-gray-400 hover:text-gray-600 text-xs"><i class="fa-solid fa-xmark"></i> Cerrar calculadora</button>
         </div>
-        <div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
+        <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
           <button onclick="cargarPreset('stickers')" data-preset="stickers" class="preset-btn px-2 py-2 rounded-xl bg-[#faf8f6] border border-[#e8dbd3] hover:border-[#b88a73] transition flex flex-col items-center gap-1"><i class="fa-solid fa-note-sticky text-[#b88a73]"></i><span class="text-[10px] font-medium">Stickers</span></button>
           <button onclick="cargarPreset('toppers')" data-preset="toppers" class="preset-btn px-2 py-2 rounded-xl bg-[#faf8f6] border border-[#e8dbd3] hover:border-[#b88a73] transition flex flex-col items-center gap-1"><i class="fa-solid fa-cake-candles text-[#b88a73]"></i><span class="text-[10px] font-medium">Toppers</span></button>
           <button onclick="cargarPreset('papeleria')" data-preset="papeleria" class="preset-btn px-2 py-2 rounded-xl bg-[#faf8f6] border border-[#e8dbd3] hover:border-[#b88a73] transition flex flex-col items-center gap-1"><i class="fa-solid fa-file-lines text-[#b88a73]"></i><span class="text-[10px] font-medium">Papelería</span></button>
@@ -196,6 +242,7 @@
           <button onclick="cargarPreset('vinil')" data-preset="vinil" class="preset-btn px-2 py-2 rounded-xl bg-[#faf8f6] border border-[#e8dbd3] hover:border-[#b88a73] transition flex flex-col items-center gap-1"><i class="fa-solid fa-scroll text-[#b88a73]"></i><span class="text-[10px] font-medium">Vinil/DTF</span></button>
           <button onclick="cargarPreset('sublimacion')" data-preset="sublimacion" class="preset-btn px-2 py-2 rounded-xl bg-[#faf8f6] border border-[#e8dbd3] hover:border-[#b88a73] transition flex flex-col items-center gap-1"><i class="fa-solid fa-mug-hot text-[#b88a73]"></i><span class="text-[10px] font-medium">Sublimación</span></button>
           <button onclick="cargarPreset('audiovisual')" data-preset="audiovisual" class="preset-btn px-2 py-2 rounded-xl bg-[#faf8f6] border border-[#e8dbd3] hover:border-[#b88a73] transition flex flex-col items-center gap-1"><i class="fa-solid fa-video text-[#b88a73]"></i><span class="text-[10px] font-medium">Audiovisual</span></button>
+          <button onclick="cargarPreset('impresion3d')" data-preset="impresion3d" class="preset-btn px-2 py-2 rounded-xl bg-[#faf8f6] border border-[#e8dbd3] hover:border-[#b88a73] transition flex flex-col items-center gap-1"><i class="fa-solid fa-cubes text-[#b88a73]"></i><span class="text-[10px] font-medium">Impresión 3D</span></button>
           <button onclick="cargarPreset('manual')" data-preset="manual" class="preset-btn px-2 py-2 rounded-xl bg-[#faf8f6] border border-[#e8dbd3] hover:border-[#b88a73] transition flex flex-col items-center gap-1"><i class="fa-solid fa-pen text-[#b88a73]"></i><span class="text-[10px] font-medium">Manual</span></button>
         </div>
       </div>
@@ -205,7 +252,38 @@
         </div>
         <div id="calc-campos" class="space-y-3"></div>
         <div id="calc-resultado" class="mt-3 bg-[#faf8f6] p-3 rounded-xl border border-[#e8dbd3] space-y-1.5 text-xs"></div>
-        <button onclick="agregarItemAlPresupuesto()" class="w-full mt-3 bg-[#2c2c2c] hover:bg-[#3d3d3d] text-white py-2.5 rounded-xl font-bold text-xs transition flex items-center justify-center space-x-1.5"><i class="fa-solid fa-plus-circle"></i><span>Agregar al presupuesto</span></button>
+        <button id="btn-agregar-preset" onclick="agregarItemAlPresupuesto()" class="w-full mt-3 bg-[#2c2c2c] hover:bg-[#3d3d3d] text-white py-2.5 rounded-xl font-bold text-xs transition flex items-center justify-center space-x-1.5"><i class="fa-solid fa-plus-circle"></i><span>Agregar al presupuesto</span></button>
+        <div id="calc-impresion3d" class="lan3d-scope hidden space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="btn btn-2 cursor-pointer text-center"><i class="fa-solid fa-upload"></i>Subir archivo del laminador<input id="i3d-archivo" type="file" accept=".gcode,.gco,.3mf,.bgcode" class="sr-only"></label>
+            <button type="button" id="i3d-ejemplo" class="btn btn-2">Probar con archivo de ejemplo</button>
+          </div>
+          <p id="i3d-archivo-estado" class="text-[12px] text-gray-600" aria-live="polite">Sirve .gcode o .3mf ya laminado.</p>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div class="col-span-2"><label class="etq" for="i3d-nombre">Nombre de la pieza</label><input id="i3d-nombre" class="campo" maxlength="60"></div>
+            <div><label class="etq" for="i3d-cant">Cantidad</label><input id="i3d-cant" class="campo" inputmode="numeric"></div>
+            <div><label class="etq" for="i3d-h">Horas</label><input id="i3d-h" class="campo" inputmode="decimal"></div>
+            <div><label class="etq" for="i3d-m">Minutos</label><input id="i3d-m" class="campo" inputmode="numeric"></div>
+            <div><label class="etq" for="i3d-g">Peso (g)</label><input id="i3d-g" class="campo" inputmode="decimal"></div>
+            <div class="col-span-2 sm:col-span-3"><label class="etq" for="i3d-mat">Material</label><select id="i3d-mat" class="campo"></select></div>
+          </div>
+          <details><summary class="btn btn-2 w-full cursor-pointer list-none">Más opciones <i class="fa-solid fa-chevron-down text-xs"></i></summary>
+            <div class="grid grid-cols-2 gap-2 mt-2">
+              <div><label class="etq" for="i3d-ext">Extras por unidad ($)</label><input id="i3d-ext" class="campo" inputmode="decimal"></div>
+              <div><label class="etq" for="i3d-dis">Diseño (min, una vez)</label><input id="i3d-dis" class="campo" inputmode="decimal"></div>
+              <div><label class="etq" for="i3d-prep">Preparar (min)</label><input id="i3d-prep" class="campo" inputmode="decimal"></div>
+              <div><label class="etq" for="i3d-post">Acabado por unidad (min)</label><input id="i3d-post" class="campo" inputmode="decimal"></div>
+              <label class="col-span-2 flex items-center gap-2 min-h-[38px] text-xs font-medium text-gray-700"><input id="i3d-minOn" type="checkbox" class="w-4 h-4"> Usar mínimo por hora de máquina</label>
+            </div>
+          </details>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" class="opcion" data-nivel="min">Mínimo<span class="block text-[12px]"></span></button>
+            <button type="button" class="opcion" data-nivel="rec">Recomendado<span class="block text-[12px]"></span></button>
+            <button type="button" class="opcion" data-nivel="urg">Urgente<span class="block text-[12px]"></span></button>
+          </div>
+          <div id="i3d-resultado" class="bg-[#faf8f6] border border-[#e8dbd3] rounded-xl p-3 space-y-1 text-xs"></div>
+          <button type="button" id="i3d-agregar" class="btn btn-1 w-full"><i class="fa-solid fa-plus-circle"></i>Agregar al presupuesto</button>
+        </div>
       </div>
       <div class="bg-white p-3 rounded-2xl border border-[#e8dbd3] shadow-sm">
         <div class="flex justify-between items-center mb-2">
@@ -283,6 +361,124 @@
         <div class="grid grid-cols-2 gap-1.5">
           <button onclick="enviarPresupuestoWhatsApp()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-xl font-bold text-xs transition flex items-center justify-center space-x-1"><i class="fa-brands fa-whatsapp"></i><span>WhatsApp</span></button>
           <button onclick="exportarPDFPresupuesto()" class="w-full bg-[#2c2c2c] hover:bg-[#3d3d3d] text-white py-1.5 rounded-xl font-bold text-xs transition flex items-center justify-center space-x-1"><i class="fa-solid fa-file-pdf"></i><span>PDF</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MODELADOR 3D -->
+<section id="module-modelador" class="hidden lan3d-scope space-y-3">
+  <div id="m3d-inicio" class="space-y-4">
+    <h2 class="text-lg font-bold">¿Qué quieres diseñar en 3D?</h2>
+    <div id="m3d-plantillas" class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3"></div>
+    <button type="button" id="m3d-ir-svg" class="tarjeta w-full p-3 flex items-center gap-3 text-left min-h-[64px] hover:border-[#9a6f5a]">
+      <i class="fa-solid fa-bezier-curve text-xl text-[#9a6f5a]"></i>
+      <span><span class="block text-sm font-bold">Convertir logo a SVG</span><span class="block text-[13px] text-gray-600">De foto, PNG o JPG a vector, para imprimir o cortar</span></span>
+    </button>
+    <div class="tarjeta p-3">
+      <div class="flex items-center justify-between gap-2 mb-1">
+        <h3 class="text-sm font-bold">Diseños guardados</h3>
+        <button type="button" id="m3d-reiniciar" class="btn btn-2 !font-medium">Volver a empezar</button>
+      </div>
+      <ul id="m3d-guardados" class="divide-y divide-[#eee3dc]"></ul>
+    </div>
+  </div>
+
+  <div id="m3d-svg" class="hidden space-y-3">
+    <div class="flex items-center gap-2">
+      <button type="button" id="m3d-svg-volver" class="btn btn-2"><i class="fa-solid fa-arrow-left"></i>Volver</button>
+      <h2 class="text-base font-bold">Convertir logo a SVG</h2>
+    </div>
+    <label class="btn btn-1 w-full sm:w-auto cursor-pointer"><i class="fa-solid fa-upload"></i>Subir logo<input id="m3d-svg-archivo" type="file" accept="image/*,.svg" class="sr-only"></label>
+    <p id="m3d-svg-estado" class="text-[13px] text-gray-700" aria-live="polite"></p>
+    <div class="grid sm:grid-cols-2 gap-3">
+      <figure class="tarjeta p-3"><figcaption class="text-[13px] font-semibold mb-2">Como llegó</figcaption><img id="m3d-svg-antes" alt="Logo original" class="mx-auto h-52 sm:h-80 w-full object-contain"></figure>
+      <figure class="tarjeta p-3"><figcaption class="text-[13px] font-semibold mb-2">En vector</figcaption><img id="m3d-svg-despues" alt="Logo convertido a vector" class="mx-auto h-52 sm:h-80 w-full object-contain"></figure>
+    </div>
+    <div id="m3d-svg-colores" class="flex flex-wrap gap-2 text-[13px]"></div>
+    <div class="grid sm:grid-cols-3 gap-2">
+      <button type="button" id="m3d-svg-bajar" class="btn btn-1"><i class="fa-solid fa-download"></i>Descargar SVG</button>
+      <button type="button" id="m3d-svg-llavero" class="btn btn-2"><i class="fa-solid fa-key"></i>Hacer llavero</button>
+      <button type="button" id="m3d-svg-relieve" class="btn btn-2"><i class="fa-solid fa-cube"></i>Hacer logo en relieve</button>
+    </div>
+  </div>
+
+  <div id="m3d-editor" class="hidden">
+    <div id="m3d-fila-titulo" class="flex items-center gap-2 mb-2">
+      <button type="button" id="m3d-volver" class="btn btn-2"><i class="fa-solid fa-arrow-left"></i><span>Cambiar</span></button>
+      <div class="min-w-0">
+        <h2 id="m3d-titulo" class="text-base font-bold leading-tight"></h2>
+        <p id="m3d-intro-paso" class="text-[13px] text-gray-600">Personaliza la pieza, gírala para revisarla y envíala al presupuesto.</p>
+      </div>
+    </div>
+
+    <div id="m3d-editor-grid">
+      <div id="m3d-opciones" class="lg:bg-white lg:border lg:border-[#e8dbd3] lg:rounded-2xl lg:p-3">
+        <div class="m3d-grupo" data-g="principal">
+          <div class="flex gap-2 items-end">
+            <button type="button" id="m3d-volver-movil" class="solo-movil btn btn-2 w-12 !px-0 !min-h-[48px] shrink-0" aria-label="Cambiar de plantilla"><i class="fa-solid fa-arrow-left"></i></button>
+            <div class="flex-1 min-w-0">
+              <div id="m3d-g-texto">
+                <label class="etq solo-ancho" for="m3d-texto">Texto</label>
+                <div class="flex gap-2">
+                  <input id="m3d-texto" class="campo min-w-0" maxlength="30" autocomplete="off" placeholder="Escribe el texto" aria-label="Texto">
+                  <label id="m3d-ll-poner" class="btn btn-2 hidden shrink-0 cursor-pointer !min-h-[48px]"><i class="fa-solid fa-image"></i>Logo<input id="m3d-ll-archivo" type="file" accept="image/*,.svg" class="sr-only"></label>
+                  <button id="m3d-ll-quitar" type="button" class="btn btn-2 hidden shrink-0 !min-h-[48px]"><i class="fa-solid fa-xmark"></i>Logo</button>
+                </div>
+              </div>
+              <div id="m3d-g-logo" class="hidden">
+                <span class="etq solo-ancho">Logo (foto, PNG, JPG o SVG)</span>
+                <label class="btn btn-2 w-full cursor-pointer"><i class="fa-solid fa-upload"></i><span id="m3d-logo-nombre">Subir logo</span>
+                  <input id="m3d-logo-archivo" type="file" accept="image/*,.svg" class="sr-only">
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="m3d-chips" class="grid grid-cols-5 gap-1"></div>
+        <div class="m3d-grupo" data-g="letra"><span class="etq solo-ancho">Letra</span><div id="m3d-letras" class="grid grid-cols-3 gap-1.5"></div></div>
+        <div class="m3d-grupo" data-g="tamano"><span class="etq solo-ancho">Tamaño (largo)</span><div id="m3d-tamanos" class="grid grid-cols-3 gap-1.5"></div></div>
+        <div class="m3d-grupo" data-g="color">
+          <div class="grid grid-cols-2 gap-1.5 mb-2" id="m3d-ncolores"></div>
+          <span class="etq" id="m3d-etq-c1">Base</span><div id="m3d-color1" class="flex gap-3 overflow-x-auto p-1.5"></div>
+          <div id="m3d-fila-c2"><span class="etq mt-2" id="m3d-etq-c2">Letras</span><label id="m3d-fila-originales" class="hidden flex items-center gap-2 min-h-[44px] text-sm"><input id="m3d-originales" type="checkbox" class="w-5 h-5"> Usar los colores del logo</label><div id="m3d-color2" class="flex gap-3 overflow-x-auto p-1.5"></div></div>
+        </div>
+        <div class="m3d-grupo" data-g="extra"><span class="etq solo-ancho" id="m3d-etq-extra"></span><div id="m3d-extra" class="grid grid-cols-3 gap-1.5"></div></div>
+        <div class="m3d-grupo" data-g="mas">
+          <details id="m3d-det-mas">
+            <summary class="btn btn-2 w-full cursor-pointer list-none lg:flex hidden">Más opciones <i class="fa-solid fa-chevron-down text-xs"></i></summary>
+            <div class="grid grid-cols-2 gap-2 lg:mt-2" id="m3d-mas"></div>
+          </details>
+        </div>
+      </div>
+
+      <div id="m3d-zona-vista" class="space-y-2">
+        <div class="tarjeta overflow-hidden relative">
+          <div id="m3d-vista" role="img" aria-label="Pieza en tres dimensiones"></div>
+          <p id="m3d-medidas" class="absolute left-2 top-2 text-[13px] font-semibold bg-white/90 rounded-lg px-2 py-1"></p>
+          <button type="button" id="m3d-centrar" class="absolute right-2 top-2 btn btn-2 w-11 !px-0" aria-label="Volver a centrar la vista" title="Centrar"><i class="fa-solid fa-expand"></i></button>
+        </div>
+        <ul id="m3d-avisos" class="space-y-1" aria-live="polite"></ul>
+      </div>
+
+      <div id="m3d-barra" class="tarjeta p-2.5 lg:p-3">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="min-w-0">
+            <p class="text-[13px] text-gray-600">Precio estimado</p>
+            <p class="leading-tight"><b id="m3d-precio" class="text-xl text-[#b88a73]">$0.00</b> <span id="m3d-precio-bs" class="text-[13px] text-gray-600"></span></p>
+            <p id="m3d-peso" class="text-[13px] text-gray-600"></p>
+          </div>
+          <div class="flex items-center gap-1 shrink-0" aria-label="Cantidad">
+            <button type="button" class="btn btn-2 w-11 !px-0" id="m3d-menos" aria-label="Una menos">−</button>
+            <input id="m3d-cant" class="campo !w-14 !px-1 text-center" inputmode="numeric" value="1" aria-label="Cantidad">
+            <button type="button" class="btn btn-2 w-11 !px-0" id="m3d-mas-uno" aria-label="Una más">+</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-[1fr_auto_auto] gap-2">
+          <button type="button" id="m3d-enviar" class="btn btn-1"><i class="fa-solid fa-file-invoice-dollar"></i>Enviar al presupuesto</button>
+          <button type="button" id="m3d-descargar" class="btn btn-2 min-w-[44px]" aria-label="Descargar para imprimir"><i class="fa-solid fa-download"></i><span class="hidden sm:inline">Descargar .3mf</span></button>
+          <button type="button" id="m3d-guardar" class="btn btn-2 min-w-[44px]" aria-label="Guardar diseño"><i class="fa-solid fa-floppy-disk"></i><span class="hidden sm:inline">Guardar diseño</span></button>
         </div>
       </div>
     </div>
@@ -473,6 +669,7 @@
     <button onclick="switchAdmin('finanzas')" id="adm-tab-finanzas" class="adm-tab px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 hover:bg-[#faf8f6]"><i class="fa-solid fa-wallet mr-1"></i>Finanzas</button>
     <button onclick="switchAdmin('materiales')" id="adm-tab-materiales" class="adm-tab px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 hover:bg-[#faf8f6]"><i class="fa-solid fa-layer-group mr-1"></i>Materiales</button>
     <button onclick="switchAdmin('movimientos')" id="adm-tab-movimientos" class="adm-tab px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 hover:bg-[#faf8f6]"><i class="fa-solid fa-arrow-right-arrow-left mr-1"></i>Movimientos</button>
+    <button onclick="switchAdmin('3d')" id="adm-tab-3d" class="adm-tab px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 hover:bg-[#faf8f6]"><i class="fa-solid fa-cubes mr-1"></i>Impresión 3D</button>
     <button onclick="switchAdmin('logo')" id="adm-tab-logo" class="adm-tab px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 hover:bg-[#faf8f6]"><i class="fa-solid fa-image mr-1"></i>Logo</button>
   </div>
 
@@ -644,6 +841,18 @@
         <tbody id="tabla-movimientos"></tbody>
       </table>
     </div>
+  </div>
+
+  <div id="adm-3d" class="adm-panel hidden lan3d-scope bg-white p-3 sm:p-4 rounded-2xl border border-[#e8dbd3] shadow-sm space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#e8dbd3] pb-2">
+      <div>
+        <h2 class="text-sm font-bold"><i class="fa-solid fa-cubes text-[#b88a73] mr-2"></i>Admin · Impresión 3D</h2>
+        <p class="text-xs text-gray-500">Cambia un valor y los precios de Cotizador y Modelador 3D se recalculan automáticamente.</p>
+        <p class="text-xs text-gray-700 mt-1"><b>Flashforge AD5X:</b> cama de 220 × 220 × 220 mm, 4 colores (IFS), boquilla de 0,4 mm (opcionales 0,25, 0,6 y 0,8).</p>
+      </div>
+      <button type="button" id="adm-3d-fabrica" class="btn btn-2">Volver a los de ejemplo</button>
+    </div>
+    <div id="adm-3d-campos" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 items-end"></div>
   </div>
 
   <div id="adm-logo" class="adm-panel hidden bg-white p-4 rounded-2xl border border-[#e8dbd3] shadow-sm space-y-3">
@@ -893,9 +1102,18 @@
   </div>
 </div>
 
+<dialog id="dlg-3d" class="lan3d-scope rounded-2xl p-0 w-[min(92vw,420px)] backdrop:bg-black/50 border border-[#e8dbd3] shadow-xl">
+  <div class="p-4">
+    <div class="flex items-center justify-between gap-2 mb-2"><h3 id="dlg-3d-titulo" class="text-base font-bold"></h3><button type="button" class="btn btn-2 w-11 !px-0" data-cerrar aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button></div>
+    <div id="dlg-3d-cuerpo" class="text-sm space-y-2"></div>
+    <div id="dlg-3d-pie" class="flex justify-end gap-2 mt-4"></div>
+  </div>
+</dialog>
+
+<script src="/firebase-config.js"></script>
 <script>
 // ================= FIREBASE =================
-const firebaseConfig = {
+const firebaseConfig = window.__FIREBASE_CONFIG__ || {
   apiKey: "AIzaSyB2aL5Qi-ewIGYy9cCcLZ4JU_5-59p8las",
   authDomain: "lan-estudio-f9b2b.firebaseapp.com",
   projectId: "lan-estudio-f9b2b",
@@ -1152,16 +1370,24 @@ function switchTab(tabId) {
     return;
   }
   document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('tab-active'); b.classList.add('text-gray-600'); });
-  ['dashboard','cotizador','trabajos','caja','ventas','admin'].forEach(t => { const el = $('module-' + t); if (el) el.classList.add('hidden'); });
+  ['dashboard','cotizador','modelador','trabajos','caja','ventas','admin'].forEach(t => { const el = $('module-' + t); if (el) el.classList.add('hidden'); });
   const btn = $('tab-' + tabId), mod = $('module-' + tabId);
   if (btn) { btn.classList.add('tab-active'); btn.classList.remove('text-gray-600'); }
   if (mod) mod.classList.remove('hidden');
   if (tabId === 'dashboard') cargarDashboard();
-  if (tabId === 'cotizador') { cargarClientesEnSelects(); const f = $('presupuesto-fecha-doc'); if (f) f.innerText = new Date().toLocaleDateString(); }
+  if (tabId === 'cotizador') {
+    cargarClientesEnSelects();
+    const f = $('presupuesto-fecha-doc'); if (f) f.innerText = new Date().toLocaleDateString();
+    if (window.Cot) window.Cot.pintarCalculo();
+  }
+  if (tabId === 'modelador' && window.Lan3D) window.Lan3D.onTabShow();
   if (tabId === 'trabajos') cargarOrdenes();
   if (tabId === 'caja') { cargarClientesEnSelects(); cargarBorradorCaja(); poblarSelectorPendientes(); }
   if (tabId === 'ventas') cargarVentas();
-  if (tabId === 'admin') { cargarInsumos(); cargarServicios(); cargarClientes(); cargarCatalogoMateriales(); }
+  if (tabId === 'admin') {
+    cargarInsumos(); cargarServicios(); cargarClientes(); cargarCatalogoMateriales();
+    if (window.Cot) window.Cot.pintarCostos();
+  }
 }
 
 function switchAdmin(seccion) {
@@ -1174,6 +1400,7 @@ function switchAdmin(seccion) {
   if (panel) panel.classList.remove('hidden');
   if (seccion === 'movimientos') cargarMovimientos();
   if (seccion === 'finanzas') cargarGastosYBalance();
+  if (seccion === '3d' && window.Cot) window.Cot.pintarCostos();
 }
 
 // ================= RELOJ / BCV =================
@@ -1195,7 +1422,10 @@ async function fetchBCVRate() {
     tasaBCV = tgNum;
     if (inp) inp.value = tasaBCV.toFixed(2);
     const t = $('presupuesto-tasa-doc'); if (t) t.innerText = `Bs. ${tasaBCV.toFixed(2)}`;
-    recalcularPresupuestoTotal(); return;
+    recalcularPresupuestoTotal();
+    if (window.Cot) window.Cot.pintarCalculo();
+    if (window.Lan3D) window.Lan3D.pintarPrecio();
+    return;
   }
   if (inp) inp.value = "...";
   try {
@@ -1209,7 +1439,10 @@ async function fetchBCVRate() {
         localStorage.setItem('lan_bcv_fecha', hoy);
         if (inp) inp.value = tasaBCV.toFixed(2);
         const t = $('presupuesto-tasa-doc'); if (t) t.innerText = `Bs. ${tasaBCV.toFixed(2)}`;
-        recalcularPresupuestoTotal(); return;
+        recalcularPresupuestoTotal();
+        if (window.Cot) window.Cot.pintarCalculo();
+        if (window.Lan3D) window.Lan3D.pintarPrecio();
+        return;
       }
     }
     throw new Error('inv');
@@ -1218,6 +1451,8 @@ async function fetchBCVRate() {
     if (inp) inp.value = tasaBCV.toFixed(2);
     const t = $('presupuesto-tasa-doc'); if (t) t.innerText = `Bs. ${tasaBCV.toFixed(2)}`;
     recalcularPresupuestoTotal();
+    if (window.Cot) window.Cot.pintarCalculo();
+    if (window.Lan3D) window.Lan3D.pintarPrecio();
   }
 }
 
@@ -1229,6 +1464,8 @@ function actualizarTasaManual(v) {
     const t = $('presupuesto-tasa-doc'); if (t) t.innerText = `Bs. ${tasaBCV.toFixed(2)}`;
     recalcularPresupuestoTotal();
     recalcularTotalesCaja();
+    if (window.Cot) window.Cot.pintarCalculo();
+    if (window.Lan3D) window.Lan3D.pintarPrecio();
   }
 }
 
@@ -1367,6 +1604,7 @@ document.addEventListener('keydown', e => {
     $('modal-ver-orden').classList.add('hidden');
     $('modal-pago-orden').classList.add('hidden');
     $('modal-editar-orden').classList.add('hidden');
+    const dlg3d = $('dlg-3d'); if (dlg3d && dlg3d.open) dlg3d.close();
     document.querySelectorAll('.card-menu').forEach(m => m.remove());
     if (!$('modal-confirm').classList.contains('hidden')) cerrarModalConfirm(false);
     return;
@@ -1376,9 +1614,9 @@ document.addEventListener('keydown', e => {
   const conCtrl = e.ctrlKey || e.metaKey;
   if (enInput && !conCtrl) return;
 
-  if (conAlt && !conCtrl && e.key >= '1' && e.key <= '6') {
+  if (conAlt && !conCtrl && e.key >= '1' && e.key <= '7') {
     e.preventDefault();
-    const tabs = ['dashboard','cotizador','trabajos','caja','ventas','admin'];
+    const tabs = ['dashboard','cotizador','modelador','trabajos','caja','ventas','admin'];
     switchTab(tabs[parseInt(e.key)-1]);
     return;
   }
@@ -1419,6 +1657,24 @@ function cargarPreset(tipo) {
   document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('preset-activo'));
   const btnAct = document.querySelector(`.preset-btn[data-preset="${tipo}"]`);
   if (btnAct) btnAct.classList.add('preset-activo');
+
+  if (tipo === 'impresion3d') {
+    $('calc-titulo').innerHTML = `<i class="fa-solid fa-cubes text-[#b88a73] mr-1"></i>Impresión 3D`;
+    $('calc-campos').classList.add('hidden');
+    $('calc-resultado').classList.add('hidden');
+    $('btn-agregar-preset').classList.add('hidden');
+    $('calc-impresion3d').classList.remove('hidden');
+    $('calc-universal').classList.remove('hidden');
+    $('btn-cerrar-calc').classList.remove('hidden');
+    if (window.Cot) window.Cot.pintarCalculo();
+    $('calc-universal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+
+  $('calc-campos').classList.remove('hidden');
+  $('calc-resultado').classList.remove('hidden');
+  $('btn-agregar-preset').classList.remove('hidden');
+  $('calc-impresion3d').classList.add('hidden');
   const preset = PRESETS[tipo];
   if (!preset) return;
   $('calc-titulo').innerHTML = `<i class="fa-solid ${preset.icono} text-[#b88a73] mr-1"></i>${preset.titulo}`;
@@ -1432,6 +1688,10 @@ function cargarPreset(tipo) {
 function cerrarCalculadora() {
   $('calc-universal').classList.add('hidden');
   $('btn-cerrar-calc').classList.add('hidden');
+  $('calc-impresion3d').classList.add('hidden');
+  $('calc-campos').classList.remove('hidden');
+  $('calc-resultado').classList.remove('hidden');
+  $('btn-agregar-preset').classList.remove('hidden');
   document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('preset-activo'));
   presetActual = null;
   resultadoPresetActual = null;
@@ -1848,6 +2108,27 @@ function agregarItemAlPresupuesto() {
   mostrarNotificacion(`"${r.nombre}" agregado al presupuesto.`);
   cerrarCalculadora();
 }
+
+window.getTasaBCV = () => tasaBCV;
+window.getClientesLAN = () => listaClientesDB;
+window.agregarItemDesde3D = function({ tipo, nombre, cant, costoTotal, precioTotal, cerrarCalc }) {
+  const c = Math.max(1, parseInt(cant) || 1);
+  const costoTot = Number(costoTotal) || 0;
+  const tot = Number(precioTotal) || 0;
+  const costoUnit = c > 0 ? costoTot / c : 0;
+  const gananciaPct = costoTot > 0 ? ((tot - costoTot) / costoTot) * 100 : 50;
+  itemsPresupuesto.push({
+    tipo: tipo || 'Impresión 3D',
+    nombre: nombre || 'Pieza 3D',
+    cant: c,
+    costo: Number(costoUnit.toFixed(4)),
+    ganancia: Number(gananciaPct.toFixed(2)),
+    precio: Number(tot.toFixed(2))
+  });
+  renderizarItemsPresupuesto();
+  mostrarNotificacion(`"${nombre}" agregado al presupuesto.`);
+  if (cerrarCalc) cerrarCalculadora();
+};
 
 function agregarItemManual() {
   abrirModalInput({
@@ -3982,9 +4263,10 @@ auth.onAuthStateChanged(async user => {
       renderizarItemsPresupuesto();
     }
     const hash = window.location.hash.replace('#','');
-    const validTabs = ['dashboard','cotizador','trabajos','caja','ventas','admin'];
+    const validTabs = ['dashboard','cotizador','modelador','trabajos','caja','ventas','admin'];
     if (validTabs.includes(hash)) switchTab(hash);
     else switchTab('dashboard');
+    if (window.Cot && typeof window.Cot.cargarCostosCloud === 'function') window.Cot.cargarCostosCloud();
     
     setTimeout(() => autoRepararVentasFaltantes(), 2000);
   } else {
@@ -3997,5 +4279,8 @@ auth.onAuthStateChanged(async user => {
   }
 });
 </script>
+<script src="/lan3d-data.js"></script>
+<script src="/lan3d-cot.js"></script>
+<script type="module" src="/lan3d-modeler.js"></script>
 </body>
 </html>
